@@ -37,41 +37,59 @@ const PORT = process.env.PORT || 5000;
 connectDB();
 
 // 1. CORS Configuration - MUST BE FIRST BEFORE ANY RATE LIMITERS OR HELMET
-const isProduction = process.env.NODE_ENV === 'production';
+const rawClientUrls = process.env.CLIENT_URL
+  ? process.env.CLIENT_URL.split(',').map((u) => u.trim())
+  : [];
 
-const productionOrigins = [
+const allowedOrigins = [
   'https://bokulropeworks.com',
   'https://www.bokulropeworks.com',
-  process.env.CLIENT_URL,
-].filter(Boolean);
-
-const developmentOrigins = [
+  'http://bokulropeworks.com',
+  'http://www.bokulropeworks.com',
   'http://localhost:5173',
   'http://127.0.0.1:5173',
   'http://localhost:3000',
-  process.env.CLIENT_URL,
+  'http://127.0.0.1:3000',
+  ...rawClientUrls,
 ].filter(Boolean);
-
-const allowedOrigins = isProduction ? productionOrigins : developmentOrigins;
 
 app.use(
   cors({
     origin: (origin, callback) => {
       // Allow requests with no origin (e.g. mobile apps, curl, server-to-server)
       if (!origin) return callback(null, true);
-      
-      const isAllowed =
-        allowedOrigins.includes(origin) ||
-        origin.endsWith('.pages.dev') ||
-        origin.endsWith('.workers.dev') ||
-        origin.endsWith('.vercel.app') ||
-        (!isProduction && origin.startsWith('http://localhost:'));
-      if (isAllowed) {
-        callback(null, true);
-      } else {
-        // Return false without throwing an internal exception
-        callback(null, false);
+
+      // Check if origin is explicitly in allowed list
+      if (allowedOrigins.includes(origin)) {
+        return callback(null, true);
       }
+
+      try {
+        const urlObj = new URL(origin);
+        const host = urlObj.hostname.toLowerCase();
+
+        // Allow any bokulropeworks or bokulrope custom domain / subdomains
+        if (host.includes('bokulropeworks') || host.includes('bokulrope')) {
+          return callback(null, true);
+        }
+
+        // Allow cloud deployment previews & services
+        if (
+          host.endsWith('.vercel.app') ||
+          host.endsWith('.pages.dev') ||
+          host.endsWith('.workers.dev') ||
+          host.endsWith('.onrender.com') ||
+          host === 'localhost' ||
+          host === '127.0.0.1'
+        ) {
+          return callback(null, true);
+        }
+      } catch (e) {
+        // invalid URL structure
+      }
+
+      // Deny without throwing an internal exception
+      callback(null, false);
     },
     credentials: true,
     methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
@@ -82,22 +100,11 @@ app.use(
 // Enable preflight for all routes
 app.options('*', cors());
 
-// 2. HTTP Security Headers (Helmet) with tailored CSP
+// 2. HTTP Security Headers (Helmet)
 app.use(
   helmet({
     crossOriginResourcePolicy: { policy: 'cross-origin' },
-    contentSecurityPolicy: isProduction ? {
-      directives: {
-        defaultSrc: ["'self'"],
-        scriptSrc: ["'self'"],
-        styleSrc: ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com'],
-        fontSrc: ["'self'", 'https://fonts.gstatic.com', 'data:'],
-        imgSrc: ["'self'", 'data:', 'blob:', 'https://bokulropeworks.com'],
-        connectSrc: ["'self'", 'https://bokulropeworks.com'],
-        objectSrc: ["'none'"],
-        frameAncestors: ["'self'"],
-      },
-    } : false,
+    contentSecurityPolicy: false, // Pure API service; CSP is governed by frontend deployment
   })
 );
 

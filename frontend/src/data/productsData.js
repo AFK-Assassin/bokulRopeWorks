@@ -470,11 +470,11 @@ export const APPLICATIONS = [
 export const FAQS = [
   {
     q: 'What is the Minimum Order Quantity (MOQ) for bulk rope orders?',
-    a: 'Our standard MOQ for commercial twisted ropes is typically 500 kg per diameter/size. For packaging twines, MOQ starts at 250 kg (or 100 spools). For custom engineered specifications or special finishes, MOQ is tailored based on production batch parameters.'
+    a: 'Our standard MOQ for commercial twisted ropes is typically 500 kg per diameter/size. For packaging twines, MOQ starts at 500 kgs and. For custom engineered specifications or special finishes, MOQ is tailored based on production batch parameters.'
   },
   {
     q: 'Can you provide custom diameters and cut-to-length coils?',
-    a: 'Yes, as a primary manufacturer, we can produce bespoke diameters from 4mm up to 60mm+ in 3-ply, 4-ply, or custom plies. We can supply continuous coils of 100m, 200m, 500m, or specific pre-cut lengths packaged as per your requirement.'
+    a: 'Yes, as a primary manufacturer, we can produce bespoke diameters from 3mm up to 50mm+ in 3-ply, 4-ply, or custom plies. We can supply continuous coils of 100m, 200m, 500m, or specific pre-cut lengths packaged as per your requirement.'
   },
   {
     q: 'Do you provide test certificates for breaking load and tensile strength?',
@@ -490,6 +490,6 @@ export const FAQS = [
   },
   {
     q: 'How can I request a price quotation or sample?',
-    a: 'You can submit the "Request a Quote" form on this website, email us at bokul.rope@gmail.com, or reach out directly through WhatsApp/phone. Our sales desk typically provides quotation sheets within 24 business hours.'
+    a: 'You can submit the "Request a Quote" form on this website, email us at bokul.rope@gmail.com, or reach out directly through WhatsApp/Phone (+91 7044620790). Our sales desk typically provides quotation sheets within 24 business hours.'
   }
 ];

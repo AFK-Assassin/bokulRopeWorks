@@ -470,7 +470,7 @@ export const APPLICATIONS = [
 export const FAQS = [
   {
     q: 'What is the Minimum Order Quantity (MOQ) for bulk rope orders?',
-    a: 'Our standard MOQ for commercial twisted ropes is typically 500 kg per diameter/size. For packaging twines, MOQ starts at 500 kgs and. For custom engineered specifications or special finishes, MOQ is tailored based on production batch parameters.'
+    a: 'Our standard MOQ for commercial twisted ropes is typically 500 kg per diameter/size. For packaging twines, MOQ starts at 500 kgs.For custom engineered specifications or special finishes, MOQ is tailored based on production batch parameters.'
   },
   {
     q: 'Can you provide custom diameters and cut-to-length coils?',

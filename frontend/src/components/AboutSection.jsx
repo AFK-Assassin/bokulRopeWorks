@@ -64,7 +64,7 @@ export default function AboutSection({ onOpenQuote }) {
                   <span className="stat-text">Natural Bengal Jute</span>
                 </div>
                 <div className="about-stat">
-                  <span className="stat-big">4mm-50mm</span>
+                  <span className="stat-big">3mm-50mm+</span>
                   <span className="stat-text">Manufacturing Range</span>
                 </div>
                 <div className="about-stat">

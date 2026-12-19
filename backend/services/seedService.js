@@ -480,21 +480,23 @@ export const seedInitialData = async () => {
       await Media.findOneAndUpdate({ filename: media.filename }, { $set: media }, { upsert: true, new: true });
     }
 
-    // 7. Seed Technical Standards Chart Data
-    const defaultStandards = [
-      { diameter: '6 mm (1/4")', plies: '3-Strand', approxWeight: '2.5 kg / 100m', breakingLoad: '450 - 550 kgf', primaryUse: 'General tying, agriculture, nursery crafts', order: 1, isPublished: true },
-      { diameter: '8 mm (5/16")', plies: '3-Strand', approxWeight: '4.5 kg / 100m', breakingLoad: '650 - 800 kgf', primaryUse: 'Packaging bundles, horticulture, crafts', order: 2, isPublished: true },
-      { diameter: '10 mm (3/8")', plies: '3-Strand', approxWeight: '6.8 kg / 100m', breakingLoad: '850 - 1,100 kgf', primaryUse: 'Packaging, construction ties, light lashing', order: 3, isPublished: true },
-      { diameter: '12 mm (1/2")', plies: '3-Strand', approxWeight: '10.2 kg / 100m', breakingLoad: '1,200 - 1,500 kgf', primaryUse: 'Scaffolding lashing, light rigging', order: 4, isPublished: true },
-      { diameter: '14 mm (9/16")', plies: '3-Strand', approxWeight: '13.8 kg / 100m', breakingLoad: '1,550 - 1,900 kgf', primaryUse: 'Commercial lashing, transport binding', order: 5, isPublished: true },
-      { diameter: '16 mm (5/8")', plies: '3/4-Strand', approxWeight: '17.5 kg / 100m', breakingLoad: '1,900 - 2,400 kgf', primaryUse: 'Marine mooring, transport lashing', order: 6, isPublished: true },
-      { diameter: '20 mm (3/4")', plies: '3/4-Strand', approxWeight: '27.0 kg / 100m', breakingLoad: '2,800 - 3,500 kgf', primaryUse: 'Heavy cargo tie-downs, tug lines', order: 7, isPublished: true },
-      { diameter: '24 mm (1")', plies: '3/4-Strand', approxWeight: '39.0 kg / 100m', breakingLoad: '3,800 - 4,600 kgf', primaryUse: 'Heavy industrial hoisting, barriers', order: 8, isPublished: true },
-      { diameter: '32 mm (1-1/4")', plies: '4-Strand / Cable', approxWeight: '70.0 kg / 100m', breakingLoad: '5,500 - 6,800 kgf', primaryUse: 'Quarry & heavy port rigging', order: 9, isPublished: true },
-      { diameter: '40 mm (1-1/2")', plies: '4-Strand / Cable', approxWeight: '110.0 kg / 100m', breakingLoad: '8,200 - 10,500 kgf', primaryUse: 'Heavy marine towing, export tenders', order: 10, isPublished: true }
-    ];
-    for (const std of defaultStandards) {
-      await TechnicalStandard.findOneAndUpdate({ diameter: std.diameter }, { $set: std }, { upsert: true, new: true });
+    // 7. Seed Technical Standards Chart Data (only when collection is empty so owner edits persist)
+    const existingStandardsCount = await TechnicalStandard.countDocuments();
+    if (existingStandardsCount === 0) {
+      const defaultStandards = [
+        { diameter: '6 mm (1/4")', plies: '3-Strand', approxWeight: '2.5 kg / 100m', breakingLoad: '450 - 550 kgf', primaryUse: 'General tying, agriculture, nursery crafts', order: 1, isPublished: true },
+        { diameter: '8 mm (5/16")', plies: '3-Strand', approxWeight: '4.5 kg / 100m', breakingLoad: '650 - 800 kgf', primaryUse: 'Packaging bundles, horticulture, crafts', order: 2, isPublished: true },
+        { diameter: '10 mm (3/8")', plies: '3-Strand', approxWeight: '6.8 kg / 100m', breakingLoad: '850 - 1,100 kgf', primaryUse: 'Packaging, construction ties, light lashing', order: 3, isPublished: true },
+        { diameter: '12 mm (1/2")', plies: '3-Strand', approxWeight: '10.2 kg / 100m', breakingLoad: '1,200 - 1,500 kgf', primaryUse: 'Scaffolding lashing, light rigging', order: 4, isPublished: true },
+        { diameter: '14 mm (9/16")', plies: '3-Strand', approxWeight: '13.8 kg / 100m', breakingLoad: '1,550 - 1,900 kgf', primaryUse: 'Commercial lashing, transport binding', order: 5, isPublished: true },
+        { diameter: '16 mm (5/8")', plies: '3/4-Strand', approxWeight: '17.5 kg / 100m', breakingLoad: '1,900 - 2,400 kgf', primaryUse: 'Marine mooring, transport lashing', order: 6, isPublished: true },
+        { diameter: '20 mm (3/4")', plies: '3/4-Strand', approxWeight: '27.0 kg / 100m', breakingLoad: '2,800 - 3,500 kgf', primaryUse: 'Heavy cargo tie-downs, tug lines', order: 7, isPublished: true },
+        { diameter: '24 mm (1")', plies: '3/4-Strand', approxWeight: '39.0 kg / 100m', breakingLoad: '3,800 - 4,600 kgf', primaryUse: 'Heavy industrial hoisting, barriers', order: 8, isPublished: true },
+        { diameter: '32 mm (1-1/4")', plies: '4-Strand / Cable', approxWeight: '70.0 kg / 100m', breakingLoad: '5,500 - 6,800 kgf', primaryUse: 'Quarry & heavy port rigging', order: 9, isPublished: true },
+        { diameter: '40 mm (1-1/2")', plies: '4-Strand / Cable', approxWeight: '110.0 kg / 100m', breakingLoad: '8,200 - 10,500 kgf', primaryUse: 'Heavy marine towing, export tenders', order: 10, isPublished: true }
+      ];
+      await TechnicalStandard.insertMany(defaultStandards);
+      console.log(`[Seed] Inserted ${defaultStandards.length} default technical standards.`);
     }
 
     console.log('[Seed] Successfully synchronized and verified all database collections with complete mill data.');

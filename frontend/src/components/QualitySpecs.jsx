@@ -2,36 +2,52 @@ import { useState, useEffect, useCallback } from 'react';
 import { IconShieldCheck, IconCheckCircle, IconLeaf } from './Icons';
 import { fetchTechnicalStandards } from '../services/api';
 
-const DEFAULT_SPECS = [
-  { diameter: '6 mm (1/4")', plies: '3-Strand', approxWeight: '2.5 kg / 100m', breakingLoad: '450 - 550 kgf', primaryUse: 'General tying, agriculture, nursery crafts' },
-  { diameter: '8 mm (5/16")', plies: '3-Strand', approxWeight: '4.5 kg / 100m', breakingLoad: '650 - 800 kgf', primaryUse: 'Packaging bundles, horticulture, crafts' },
-  { diameter: '10 mm (3/8")', plies: '3-Strand', approxWeight: '6.8 kg / 100m', breakingLoad: '850 - 1,100 kgf', primaryUse: 'Packaging, construction ties, light lashing' },
-  { diameter: '12 mm (1/2")', plies: '3-Strand', approxWeight: '10.2 kg / 100m', breakingLoad: '1,200 - 1,500 kgf', primaryUse: 'Scaffolding lashing, light rigging' },
-  { diameter: '14 mm (9/16")', plies: '3-Strand', approxWeight: '13.8 kg / 100m', breakingLoad: '1,550 - 1,900 kgf', primaryUse: 'Commercial lashing, transport binding' },
-  { diameter: '16 mm (5/8")', plies: '3/4-Strand', approxWeight: '17.5 kg / 100m', breakingLoad: '1,900 - 2,400 kgf', primaryUse: 'Marine mooring, transport lashing' },
-  { diameter: '20 mm (3/4")', plies: '3/4-Strand', approxWeight: '27.0 kg / 100m', breakingLoad: '2,800 - 3,500 kgf', primaryUse: 'Heavy cargo tie-downs, tug lines' },
-  { diameter: '24 mm (1")', plies: '3/4-Strand', approxWeight: '39.0 kg / 100m', breakingLoad: '3,800 - 4,600 kgf', primaryUse: 'Heavy industrial hoisting, barriers' },
-  { diameter: '32 mm (1-1/4")', plies: '4-Strand / Cable', approxWeight: '70.0 kg / 100m', breakingLoad: '5,500 - 6,800 kgf', primaryUse: 'Quarry & heavy port rigging' },
-  { diameter: '40 mm (1-1/2")', plies: '4-Strand / Cable', approxWeight: '110.0 kg / 100m', breakingLoad: '8,200 - 10,500 kgf', primaryUse: 'Heavy marine towing, export tenders' }
-];
-
 export default function QualitySpecs() {
-  const [specsData, setSpecsData] = useState(DEFAULT_SPECS);
+  const [specsData, setSpecsData] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
 
   const loadLiveStandards = useCallback(async () => {
+    setLoading(true);
+    setLoadError(false);
     try {
       const data = await fetchTechnicalStandards();
-      if (Array.isArray(data) && data.length > 0) {
+      if (Array.isArray(data)) {
         setSpecsData(data);
+      } else {
+        setLoadError(true);
       }
     } catch (err) {
       console.warn('Technical standards load error:', err);
+      setLoadError(true);
+    } finally {
+      setLoading(false);
     }
   }, []);
 
   useEffect(() => {
-    loadLiveStandards();
-  }, [loadLiveStandards]);
+    let active = true;
+    fetchTechnicalStandards()
+      .then((data) => {
+        if (!active) return;
+        if (Array.isArray(data)) {
+          setSpecsData(data);
+        } else {
+          setLoadError(true);
+        }
+      })
+      .catch((err) => {
+        if (!active) return;
+        console.warn('Technical standards load error:', err);
+        setLoadError(true);
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   return (
     <section id="quality" className="section quality-section">
@@ -57,15 +73,49 @@ export default function QualitySpecs() {
               </tr>
             </thead>
             <tbody>
-              {specsData.map((row, idx) => (
-                <tr key={row._id || idx}>
-                  <td><strong>{row.diameter}</strong></td>
-                  <td>{row.plies}</td>
-                  <td>{row.approxWeight}</td>
-                  <td className="text-amber"><strong>{row.breakingLoad}</strong></td>
-                  <td>{row.primaryUse}</td>
+              {loading ? (
+                <tr>
+                  <td colSpan={5} style={{ textAlign: 'center', padding: '28px 16px' }}>
+                    Loading latest breaking strength specifications...
+                  </td>
                 </tr>
-              ))}
+              ) : loadError ? (
+                <tr>
+                  <td colSpan={5} style={{ textAlign: 'center', padding: '28px 16px' }}>
+                    Unable to load the latest technical standards right now.{' '}
+                    <button
+                      type="button"
+                      onClick={loadLiveStandards}
+                      style={{
+                        background: 'none',
+                        border: 'none',
+                        color: 'var(--primary)',
+                        fontWeight: 700,
+                        textDecoration: 'underline',
+                        cursor: 'pointer',
+                      }}
+                    >
+                      Retry
+                    </button>
+                  </td>
+                </tr>
+              ) : specsData.length === 0 ? (
+                <tr>
+                  <td colSpan={5} style={{ textAlign: 'center', padding: '28px 16px' }}>
+                    No technical specifications are currently published.
+                  </td>
+                </tr>
+              ) : (
+                specsData.map((row, idx) => (
+                  <tr key={row._id || idx}>
+                    <td><strong>{row.diameter}</strong></td>
+                    <td>{row.plies}</td>
+                    <td>{row.approxWeight}</td>
+                    <td className="text-amber"><strong>{row.breakingLoad}</strong></td>
+                    <td>{row.primaryUse}</td>
+                  </tr>
+                ))
+              )}
             </tbody>
           </table>
         </div>

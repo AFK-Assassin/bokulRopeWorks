@@ -6,6 +6,7 @@ export const getTechnicalStandards = async (req, res, next) => {
     const isPublic = !req.user;
     const filter = isPublic ? { isPublished: true } : {};
     const standards = await TechnicalStandard.find(filter).sort({ order: 1, createdAt: 1 });
+    res.set('Cache-Control', 'no-store');
     res.status(200).json({ success: true, count: standards.length, data: standards });
   } catch (error) {
     next(error);
@@ -41,13 +42,13 @@ export const updateTechnicalStandard = async (req, res, next) => {
   try {
     const { diameter, plies, approxWeight, breakingLoad, primaryUse, isPublished, order } = req.body;
     const updateData = {
-      ...(diameter && { diameter }),
-      ...(plies && { plies }),
-      ...(approxWeight && { approxWeight }),
-      ...(breakingLoad && { breakingLoad }),
-      ...(primaryUse && { primaryUse }),
+      ...(diameter !== undefined && { diameter }),
+      ...(plies !== undefined && { plies }),
+      ...(approxWeight !== undefined && { approxWeight }),
+      ...(breakingLoad !== undefined && { breakingLoad }),
+      ...(primaryUse !== undefined && { primaryUse }),
       ...(isPublished !== undefined && { isPublished }),
-      ...(order !== undefined && { order: Number(order) }),
+      ...(order !== undefined && order !== '' && !Number.isNaN(Number(order)) && { order: Number(order) }),
     };
 
     const standard = await TechnicalStandard.findByIdAndUpdate(req.params.id, updateData, {

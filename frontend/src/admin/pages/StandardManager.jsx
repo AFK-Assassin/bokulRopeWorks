@@ -14,6 +14,8 @@ export default function StandardManager() {
   const [modalOpen, setModalOpen] = useState(false);
   const [editingStandard, setEditingStandard] = useState(null);
   const [saving, setSaving] = useState(false);
+  const [saveMessage, setSaveMessage] = useState('');
+  const [loadError, setLoadError] = useState('');
 
   const [form, setForm] = useState({
     diameter: '',
@@ -27,19 +29,45 @@ export default function StandardManager() {
 
   const loadStandards = useCallback(async () => {
     setLoading(true);
+    setLoadError('');
     try {
-      const data = await fetchTechnicalStandards();
-      setStandards(Array.isArray(data) ? data : []);
+      const data = await fetchTechnicalStandards({ includeHidden: true });
+      if (Array.isArray(data)) {
+        setStandards(data);
+      } else {
+        setLoadError('Unable to load technical standards from the server. Please refresh and try again.');
+      }
     } catch (err) {
       console.warn('Technical standards load error:', err);
+      setLoadError('Unable to load technical standards from the server. Please refresh and try again.');
     } finally {
       setLoading(false);
     }
   }, []);
 
   useEffect(() => {
-    loadStandards();
-  }, [loadStandards]);
+    let active = true;
+    fetchTechnicalStandards({ includeHidden: true })
+      .then((data) => {
+        if (!active) return;
+        if (Array.isArray(data)) {
+          setStandards(data);
+        } else {
+          setLoadError('Unable to load technical standards from the server. Please refresh and try again.');
+        }
+      })
+      .catch((err) => {
+        if (!active) return;
+        console.warn('Technical standards load error:', err);
+        setLoadError('Unable to load technical standards from the server. Please refresh and try again.');
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const handleOpenAdd = () => {
     setEditingStandard(null);
@@ -72,15 +100,24 @@ export default function StandardManager() {
   const handleSave = async (e) => {
     e.preventDefault();
     setSaving(true);
+    setSaveMessage('');
     try {
-      const payload = { ...form, order: Number(form.order) };
+      const payload = { ...form, order: Number(form.order) || 0 };
       if (editingStandard) {
-        await updateStandardApi(editingStandard._id, payload);
+        const res = await updateStandardApi(editingStandard._id, payload);
+        if (res?.data) {
+          setStandards((prev) =>
+            prev.map((item) => (item._id === editingStandard._id ? res.data : item))
+          );
+        }
+        setSaveMessage(`Updated breaking strength & specifications for "${payload.diameter}".`);
       } else {
         await createStandardApi(payload);
+        setSaveMessage(`Added technical standard for "${payload.diameter}".`);
       }
       setModalOpen(false);
       await loadStandards();
+      setTimeout(() => setSaveMessage(''), 4000);
     } catch (err) {
       alert(err.message || 'Failed to save technical standard specification');
     } finally {
@@ -93,6 +130,8 @@ export default function StandardManager() {
     try {
       await deleteStandardApi(std._id);
       setStandards((prev) => prev.filter((s) => s._id !== std._id));
+      setSaveMessage(`Deleted technical standard for "${std.diameter}".`);
+      setTimeout(() => setSaveMessage(''), 4000);
     } catch (err) {
       alert(err.message || 'Failed to delete standard');
     }
@@ -130,6 +169,19 @@ export default function StandardManager() {
         </div>
       </div>
 
+      {saveMessage && (
+        <div
+          className="owner-login-error"
+          style={{
+            background: 'rgba(34, 197, 94, 0.15)',
+            borderColor: 'rgba(34, 197, 94, 0.4)',
+            color: '#86efac',
+          }}
+        >
+          <span>✓</span> {saveMessage}
+        </div>
+      )}
+
       {/* Standards Card Table */}
       <div className="admin-card">
         <div className="admin-card-header">
@@ -141,6 +193,14 @@ export default function StandardManager() {
 
         {loading ? (
           <div className="admin-loading-state">Loading technical standards chart...</div>
+        ) : loadError ? (
+          <div className="admin-empty-state">
+            <h4>Could not load standards</h4>
+            <p>{loadError}</p>
+            <button className="btn-primary btn-sm" onClick={loadStandards} style={{ marginTop: '12px' }}>
+              Retry
+            </button>
+          </div>
         ) : filteredStandards.length === 0 ? (
           <div className="admin-empty-state">
             <IconRope size={36} />

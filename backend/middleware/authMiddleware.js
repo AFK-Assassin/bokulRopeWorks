@@ -59,3 +59,37 @@ export const protect = async (req, res, next) => {
     });
   }
 };
+
+// Optional auth - attaches req.user if a valid, non-blacklisted token is provided
+export const optionalAuth = async (req, res, next) => {
+  try {
+    if (
+      !req.headers.authorization ||
+      !req.headers.authorization.startsWith('Bearer')
+    ) {
+      return next();
+    }
+
+    const token = req.headers.authorization.split(' ')[1];
+    if (!token) {
+      return next();
+    }
+
+    const isBlacklisted = await TokenBlacklist.findOne({ token });
+    if (isBlacklisted) {
+      return next();
+    }
+
+    const secret = process.env.JWT_SECRET;
+    if (!secret) {
+      return next();
+    }
+
+    const decoded = jwt.verify(token, secret);
+    req.user = await User.findById(decoded.id).select('-password');
+  } catch {
+    // Ignore invalid/expired token for optional auth and proceed as public
+    req.user = undefined;
+  }
+  next();
+};

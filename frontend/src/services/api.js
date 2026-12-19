@@ -656,10 +656,11 @@ export const fetchActivityLogs = async (params = {}) => {
 
 // --- TECHNICAL STANDARDS API ---
 
-export const fetchTechnicalStandards = async () => {
+export const fetchTechnicalStandards = async ({ includeHidden = false } = {}) => {
   try {
     const response = await fetch(`${API_BASE_URL}/standards`, {
-      headers: getAuthHeaders(),
+      headers: includeHidden ? getAuthHeaders() : { 'Content-Type': 'application/json' },
+      cache: 'no-store',
     });
     if (!response.ok) throw new Error('Failed to fetch technical standards');
     const data = await response.json();

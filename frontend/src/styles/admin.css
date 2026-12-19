@@ -7,6 +7,7 @@
   min-height: 100vh;
   background: #0d0c0a;
   color: #f4f4f5;
+  color-scheme: dark;
   font-family: var(--font-body);
 }
 
@@ -2070,6 +2071,7 @@ select.status-select option {
 .owner-login-viewport {
   min-height: 100vh;
   background: #0d0c0a;
+  color-scheme: dark;
   display: grid;
   place-items: center;
   padding: 24px 16px;

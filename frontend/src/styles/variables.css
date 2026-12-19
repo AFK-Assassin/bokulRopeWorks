@@ -3,6 +3,9 @@
    ========================================================================== */
 
 :root {
+  /* Prevent browser forced color scheme mutation */
+  color-scheme: only light;
+
   /* Brand Amber & Jute Tones */
   --primary: #8c5a20;
   --primary-hover: #724614;

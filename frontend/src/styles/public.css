@@ -997,8 +997,8 @@
 }
 
 .about-body {
-  font-size: 0.92rem;
-  color: var(--text-muted);
+  font-size: 0.95rem;
+  color: #1e293b;
   line-height: 1.75;
   margin-bottom: 26px;
 }
@@ -1014,9 +1014,14 @@
   display: flex;
   gap: 12px;
   align-items: flex-start;
-  font-size: 0.88rem;
-  color: var(--text-muted);
+  font-size: 0.9rem;
+  color: #1e293b;
   line-height: 1.6;
+}
+
+.commit-item strong {
+  color: #0f172a;
+  font-weight: 700;
 }
 
 .commit-item svg {
@@ -1067,9 +1072,10 @@
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: 0.85rem;
-  color: #94a3b8;
+  font-size: 0.88rem;
+  color: #e2e8f0;
   margin-bottom: 24px;
+  font-weight: 500;
 }
 
 .about-stats-list {
@@ -1080,8 +1086,8 @@
 }
 
 .about-stat {
-  background: rgba(255, 255, 255, 0.05);
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.14);
   border-radius: var(--radius-md);
   padding: 16px 14px;
   text-align: center;
@@ -1090,28 +1096,31 @@
 .stat-big {
   display: block;
   font-family: var(--font-heading);
-  font-size: 1.3rem;
+  font-size: 1.35rem;
   font-weight: 800;
-  color: var(--gold-bright);
-  margin-bottom: 4px;
+  color: #fbbf24;
+  margin-bottom: 5px;
+  letter-spacing: -0.2px;
 }
 
 .stat-text {
-  font-size: 0.72rem;
-  color: #94a3b8;
+  font-size: 0.76rem;
+  color: #f1f5f9;
   text-transform: uppercase;
-  letter-spacing: 0.4px;
-  font-weight: 600;
+  letter-spacing: 0.5px;
+  font-weight: 700;
+  line-height: 1.35;
 }
 
 .about-dispatch-note {
-  font-size: 0.82rem;
-  color: #cbd5e1;
+  font-size: 0.85rem;
+  color: #ffffff;
   line-height: 1.6;
-  background: rgba(245, 158, 11, 0.08);
-  border: 1px solid rgba(245, 158, 11, 0.15);
+  background: rgba(245, 158, 11, 0.16);
+  border: 1.5px solid rgba(245, 158, 11, 0.35);
   border-radius: var(--radius-sm);
   padding: 14px 16px;
+  font-weight: 500;
 }
 
 /* =========================================
@@ -1179,9 +1188,10 @@
 }
 
 .faq-answer p {
-  font-size: 0.88rem;
-  color: var(--text-muted);
+  font-size: 0.92rem;
+  color: #1e293b;
   line-height: 1.75;
+  font-weight: 400;
 }
 
 .faq-footer-callout {

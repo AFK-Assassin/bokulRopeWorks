@@ -10,6 +10,7 @@
 
 html {
   scroll-behavior: smooth;
+  color-scheme: only light;
 }
 
 body {
@@ -19,6 +20,7 @@ body {
   line-height: 1.65;
   -webkit-font-smoothing: antialiased;
   overflow-x: hidden;
+  color-scheme: only light;
 }
 
 h1, h2, h3, h4, h5, h6 {
@@ -26,6 +28,17 @@ h1, h2, h3, h4, h5, h6 {
   color: var(--text-main);
   font-weight: 700;
   line-height: 1.2;
+}
+
+/* Ensure inputs, selects & textareas default to crisp text */
+input, select, textarea {
+  color: var(--text-main);
+  font-family: inherit;
+}
+
+select option {
+  background-color: #ffffff;
+  color: #0f172a;
 }
 
 a {
@@ -276,4 +289,163 @@ textarea:focus-visible {
   border-radius: 50%;
   animation: spin 0.8s linear infinite;
   margin: 0 auto 16px;
+}
+
+/* ==========================================================================
+   COLOR SCHEME & TEXT CONTRAST GUARDS (LIGHT & DARK MODE INDEPENDENCE)
+   ========================================================================== */
+
+/* Browser Autofill Contrast Protections */
+.admin-layout-root input:-webkit-autofill,
+.admin-layout-root input:-webkit-autofill:hover, 
+.admin-layout-root input:-webkit-autofill:focus, 
+.admin-layout-root input:-webkit-autofill:active,
+.owner-login-viewport input:-webkit-autofill,
+.owner-login-viewport input:-webkit-autofill:hover,
+.owner-login-viewport input:-webkit-autofill:focus,
+.owner-login-viewport input:-webkit-autofill:active {
+  -webkit-box-shadow: 0 0 0 1000px #1f1c19 inset !important;
+  -webkit-text-fill-color: #ffffff !important;
+  caret-color: #ffffff !important;
+}
+
+input:-webkit-autofill,
+input:-webkit-autofill:hover,
+input:-webkit-autofill:focus,
+input:-webkit-autofill:active {
+  -webkit-box-shadow: 0 0 0 1000px #ffffff inset !important;
+  -webkit-text-fill-color: #0f172a !important;
+  caret-color: #0f172a !important;
+}
+
+/* Hardened Contrast Under Dark Mode & Forced-Dark Emulation */
+@media (prefers-color-scheme: dark) {
+  html, body {
+    background-color: var(--bg-page) !important;
+    color: var(--text-main) !important;
+  }
+
+  h1, h2, h3, h4, h5, h6 {
+    color: var(--text-main);
+  }
+
+  /* Public inputs maintain crisp dark text on white background */
+  .form-group input,
+  .form-group select,
+  .form-group textarea,
+  .search-box input {
+    background-color: #ffffff !important;
+    color: #0f172a !important;
+    border-color: var(--border) !important;
+  }
+
+  .form-group input::placeholder,
+  .form-group textarea::placeholder,
+  .search-box input::placeholder {
+    color: #64748b !important;
+  }
+
+  /* Header and navigation clarity */
+  .nav-container {
+    background: rgba(255, 255, 255, 0.95) !important;
+    color: var(--text-main) !important;
+  }
+
+  .brand-text {
+    color: var(--dark-bg) !important;
+  }
+
+  .nav-links a {
+    color: var(--text-muted) !important;
+  }
+
+  .nav-links a:hover {
+    color: var(--primary) !important;
+  }
+
+  /* About section badge card high-contrast guarantee */
+  .about-badge-card {
+    background: linear-gradient(145deg, #0f172a, #1e293b) !important;
+    color: #f1f5f9 !important;
+  }
+
+  .about-badge-card h3 {
+    color: #ffffff !important;
+  }
+
+  .about-badge-card .stat-big {
+    color: var(--gold-bright) !important;
+  }
+
+  .about-badge-card .stat-text {
+    color: #cbd5e1 !important;
+  }
+
+  .about-badge-card .badge-location {
+    color: #cbd5e1 !important;
+  }
+
+  .about-dispatch-note {
+    color: #f8fafc !important;
+    background: rgba(245, 158, 11, 0.12) !important;
+  }
+
+  /* Hero section clarity */
+  .hero-title {
+    color: #ffffff !important;
+  }
+
+  .hero-desc {
+    color: #f8fafc !important;
+  }
+
+  /* Modal cards readability */
+  .quote-modal-box,
+  .detail-modal-box {
+    background: #ffffff !important;
+    color: #0f172a !important;
+  }
+
+  .modal-title,
+  .detail-title {
+    color: #0f172a !important;
+  }
+
+  .modal-subtitle,
+  .detail-desc {
+    color: #334155 !important;
+  }
+
+  /* Owner Control Desk & Admin Viewport */
+  .owner-login-viewport {
+    background: #0d0c0a !important;
+    color-scheme: dark !important;
+  }
+
+  .owner-login-card {
+    background: #141210 !important;
+    color: #f4f4f5 !important;
+  }
+
+  .owner-login-header h2 {
+    color: #ffffff !important;
+  }
+
+  .owner-login-header p {
+    color: #a1a1aa !important;
+  }
+
+  .owner-form-group label {
+    color: #e4e4e7 !important;
+  }
+
+  .owner-form-group input {
+    background: #1f1c19 !important;
+    color: #ffffff !important;
+    border-color: #38332c !important;
+  }
+
+  .admin-layout-root {
+    color-scheme: dark !important;
+  }
 }

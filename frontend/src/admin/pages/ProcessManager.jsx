@@ -6,6 +6,8 @@ import {
   updateProcessStepApi,
   deleteProcessStepApi,
   uploadMediaApi,
+  resolveMediaUrl,
+  optimizeImageFile,
 } from '../../services/api';
 
 export default function ProcessManager() {
@@ -32,7 +34,7 @@ export default function ProcessManager() {
   const loadSteps = useCallback(async () => {
     setLoading(true);
     try {
-      const data = await fetchProcessSteps();
+      const data = await fetchProcessSteps({ includeHidden: true });
       setSteps(Array.isArray(data) ? data : []);
     } catch (err) {
       console.warn('Process steps load error:', err);
@@ -71,12 +73,13 @@ export default function ProcessManager() {
       isPublished: st.isPublished !== undefined ? st.isPublished : true,
       order: st.order || 0,
     });
-    setImagePreview(st.imageUrl || '/images/bokul_rope_works_process.webp');
+    setImagePreview(resolveMediaUrl(st.imageUrl || '/images/bokul_rope_works_process.webp'));
     setModalOpen(true);
   };
 
   const handleFileSelect = (e) => {
     const file = e.target.files?.[0];
+    e.target.value = '';
     if (file) processAndUploadFile(file);
   };
 
@@ -88,27 +91,34 @@ export default function ProcessManager() {
   };
 
   const processAndUploadFile = async (file) => {
-    const reader = new FileReader();
-    reader.onload = (e) => setImagePreview(e.target?.result);
-    reader.readAsDataURL(file);
+    const previousPreview = resolveMediaUrl(form.imageUrl);
+    const localPreviewUrl = URL.createObjectURL(file);
+    setImagePreview(localPreviewUrl);
 
     setUploadingImage(true);
     try {
+      const preparedFile = await optimizeImageFile(file);
       const formData = new FormData();
-      formData.append('file', file);
-      const cleanTitle = file.name.replace(/\.[^/.]+$/, '').replace(/[-_]/g, ' ');
+      formData.append('file', preparedFile);
+      const cleanTitle = (preparedFile.name || file.name || 'process-image')
+        .replace(/\.[^/.]+$/, '')
+        .replace(/[-_]/g, ' ');
       formData.append('title', form.title || cleanTitle);
       formData.append('altText', form.title || cleanTitle);
 
       const res = await uploadMediaApi(formData);
       if (res && res.data && res.data.url) {
         setForm((prev) => ({ ...prev, imageUrl: res.data.url }));
-        setImagePreview(res.data.url);
+        setImagePreview(resolveMediaUrl(res.data.url));
+      } else {
+        throw new Error('Server did not return an uploaded image URL.');
       }
     } catch (err) {
       console.error('Upload failed:', err);
-      alert('Failed to upload image from PC: ' + (err.message || 'Server error'));
+      setImagePreview(previousPreview);
+      alert('Failed to upload image: ' + (err.message || 'Server error'));
     } finally {
+      URL.revokeObjectURL(localPreviewUrl);
       setUploadingImage(false);
     }
   };
@@ -272,23 +282,31 @@ export default function ProcessManager() {
                   {imagePreview ? (
                     <div className="upload-preview-container">
                       <div className="preview-image-box">
-                        <img src={imagePreview} alt="Step Preview" />
+                        <img
+                          src={imagePreview}
+                          alt="Step Preview"
+                          onError={(e) => {
+                            e.currentTarget.onerror = null;
+                            e.currentTarget.src = '/images/bokul_rope_works_hero.webp';
+                          }}
+                        />
                       </div>
                       <div className="preview-info-box">
                         <div className="preview-status-pill">
-                          {uploadingImage ? '⏳ Uploading from PC...' : '✓ Image Uploaded from PC'}
+                          {uploadingImage ? '⏳ Uploading image...' : '✓ Image Ready'}
                         </div>
                         <span className="preview-path-text">Path: <code>{form.imageUrl}</code></span>
                         <div className="preview-actions-row">
                           <button
                             type="button"
                             className="btn-outline btn-xs"
+                            disabled={uploadingImage}
                             onClick={(e) => {
                               e.stopPropagation();
                               fileInputRef.current?.click();
                             }}
                           >
-                            📁 Change Image from PC
+                            📁 Change Image from Device
                           </button>
                         </div>
                       </div>
@@ -297,8 +315,8 @@ export default function ProcessManager() {
                     <div className="upload-prompt-box">
                       <div className="upload-icon-circle">📷</div>
                       <div className="upload-prompt-text">
-                        <strong>Click to Browse Photo from PC or Drag & Drop</strong>
-                        <span>Accepts all formats (JPG, JPEG, PNG, WEBP, etc.)</span>
+                        <strong>Click to Browse Photo from Device or Drag & Drop</strong>
+                        <span>Accepts JPG, JPEG, PNG, WEBP, GIF, BMP, TIFF, AVIF, HEIC</span>
                       </div>
                     </div>
                   )}
@@ -309,8 +327,9 @@ export default function ProcessManager() {
                     placeholder="Or specify URL / path"
                     value={form.imageUrl}
                     onChange={(e) => {
-                      setForm({ ...form, imageUrl: e.target.value });
-                      setImagePreview(e.target.value);
+                      const val = e.target.value;
+                      setForm({ ...form, imageUrl: val });
+                      setImagePreview(resolveMediaUrl(val));
                     }}
                     style={{ fontSize: '0.8rem', padding: '6px 10px' }}
                   />

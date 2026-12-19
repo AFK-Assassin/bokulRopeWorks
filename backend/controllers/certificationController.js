@@ -6,6 +6,7 @@ export const getCertifications = async (req, res, next) => {
     const isPublic = !req.user;
     const filter = isPublic ? { isPublished: true } : {};
     const certs = await Certification.find(filter).sort({ order: 1, createdAt: 1 });
+    res.set('Cache-Control', 'no-store');
     res.status(200).json({ success: true, count: certs.length, data: certs });
   } catch (error) {
     next(error);
@@ -44,16 +45,16 @@ export const updateCertification = async (req, res, next) => {
   try {
     const { title, issuingAuthority, certificateNumber, description, standardCode, validUntil, documentUrl, imageUrl, isPublished, order } = req.body;
     const updateData = {
-      ...(title && { title }),
-      ...(issuingAuthority && { issuingAuthority }),
+      ...(title !== undefined && { title }),
+      ...(issuingAuthority !== undefined && { issuingAuthority }),
       ...(certificateNumber !== undefined && { certificateNumber }),
       ...(description !== undefined && { description }),
-      ...(standardCode && { standardCode }),
+      ...(standardCode !== undefined && { standardCode }),
       ...(validUntil !== undefined && { validUntil }),
       ...(documentUrl !== undefined && { documentUrl }),
       ...(imageUrl !== undefined && { imageUrl }),
       ...(isPublished !== undefined && { isPublished }),
-      ...(order !== undefined && { order: Number(order) }),
+      ...(order !== undefined && order !== '' && !Number.isNaN(Number(order)) && { order: Number(order) }),
     };
 
     const cert = await Certification.findByIdAndUpdate(req.params.id, updateData, {

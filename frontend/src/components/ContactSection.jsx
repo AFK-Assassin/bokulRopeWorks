@@ -2,7 +2,14 @@ import { useState } from 'react';
 import { IconPhone, IconMail, IconMapPin, IconWhatsApp, IconCheckCircle } from './Icons';
 import { submitInquiry } from '../services/api';
 
-export default function ContactSection() {
+export default function ContactSection({ settings }) {
+  const companyName = settings?.companyName || 'Bokul Rope Works';
+  const plantLocation = settings?.plantLocation || 'Howrah, West Bengal, India';
+  const phone = settings?.phone || '+91 70446 20790';
+  const phoneHref = `tel:${phone.replace(/[^+\d]/g, '')}`;
+  const email = settings?.email || 'bokul.rope@gmail.com';
+  const operatingHours = settings?.operatingHours || 'Mon - Sat: 8:00 AM - 6:00 PM IST';
+  const whatsappNumber = (settings?.whatsappNumber || '917044620790').replace(/[^\d]/g, '');
   const [formData, setFormData] = useState({
     fullName: '',
     companyName: '',
@@ -94,7 +101,7 @@ export default function ContactSection() {
         <div className="contact-grid">
           {/* Left: Contact Info & Direct Links */}
           <div className="contact-info-panel">
-            <h3>Bokul Rope Works</h3>
+            <h3>{companyName}</h3>
             <p className="contact-panel-desc">
               Dedicated jute rope manufacturer supplying wholesale distributors, shipping lines, and construction contractors.
             </p>
@@ -106,7 +113,7 @@ export default function ContactSection() {
                 </div>
                 <div>
                   <strong>Factory & Head Office</strong>
-                  <p>Howrah, West Bengal, India</p>
+                  <p>{plantLocation}</p>
                   <span className="c-sub">Proximity to Kolkata & Haldia Ports</span>
                 </div>
               </div>
@@ -117,8 +124,8 @@ export default function ContactSection() {
                 </div>
                 <div>
                   <strong>Commercial Sales Desk</strong>
-                  <p><a href="tel:+917044620790">+91 70446 20790</a></p>
-                  <span className="c-sub">Mon - Sat: 8:00 AM - 6:00 PM IST</span>
+                  <p><a href={phoneHref}>{phone}</a></p>
+                  <span className="c-sub">{operatingHours}</span>
                 </div>
               </div>
 
@@ -128,7 +135,7 @@ export default function ContactSection() {
                 </div>
                 <div>
                   <strong>Email Inquiries</strong>
-                  <p><a href="mailto:bokul.rope@gmail.com">bokul.rope@gmail.com</a></p>
+                  <p><a href={`mailto:${email}`}>{email}</a></p>
                   <span className="c-sub">Guaranteed response within 24 hours</span>
                 </div>
               </div>
@@ -143,7 +150,7 @@ export default function ContactSection() {
                 <p>Chat directly with our dispatch manager for urgent quotes.</p>
               </div>
               <a
-                href="https://wa.me/917044620790?text=Hello%20Bokul%20Rope%20Works,%20I%20am%20interested%20in%20a%20commercial%20jute%20rope%20quotation."
+                href={`https://wa.me/${whatsappNumber}?text=Hello%20Bokul%20Rope%20Works,%20I%20am%20interested%20in%20a%20commercial%20jute%20rope%20quotation.`}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="btn-whatsapp"

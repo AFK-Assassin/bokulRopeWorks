@@ -33,6 +33,7 @@ export const getProducts = async (req, res, next) => {
     }
 
     const products = await Product.find(query).sort({ order: 1, createdAt: -1 });
+    res.set('Cache-Control', 'no-store');
     res.status(200).json({
       success: true,
       count: products.length,

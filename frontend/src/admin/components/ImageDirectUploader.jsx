@@ -1,12 +1,12 @@
 import { useState, useRef } from 'react';
-import { uploadMediaApi } from '../../services/api';
+import { uploadMediaApi, resolveMediaUrl, optimizeImageFile } from '../../services/api';
 
 export default function ImageDirectUploader({
   value = '',
   onChange,
-  label = 'Upload Image from PC',
+  label = 'Upload Image from Device',
   required = false,
-  helperText = 'Accepts JPG, JPEG, PNG, WEBP, GIF, SVG, BMP, TIFF, AVIF',
+  helperText = 'Accepts JPG, JPEG, PNG, WEBP, GIF, BMP, TIFF, AVIF, HEIC',
 }) {
   const [uploading, setUploading] = useState(false);
   const [uploadError, setUploadError] = useState('');
@@ -19,11 +19,11 @@ export default function ImageDirectUploader({
 
     // Check file is an image or valid extension
     const isImage =
-      file.type.startsWith('image/') ||
-      /\.(jpg|jpeg|png|webp|gif|svg|bmp|tiff|tif|avif|heic|heif|ico|jfif)$/i.test(file.name);
+      (file.type && file.type.startsWith('image/')) ||
+      /\.(jpg|jpeg|png|webp|gif|svg|bmp|tiff|tif|avif|heic|heif|ico|jfif|pjpeg)$/i.test(file.name || '');
 
     if (!isImage) {
-      setUploadError('Please select a valid image file (JPG, JPEG, PNG, WEBP, SVG, etc.)');
+      setUploadError('Please select a valid image file (JPG, JPEG, PNG, WEBP, GIF, BMP, TIFF, AVIF, HEIC).');
       return;
     }
 
@@ -31,10 +31,12 @@ export default function ImageDirectUploader({
     setUploading(true);
 
     try {
+      const preparedFile = await optimizeImageFile(file);
       const formData = new FormData();
-      formData.append('file', file);
-      formData.append('title', file.name.replace(/\.[^/.]+$/, ''));
-      formData.append('altText', file.name.replace(/\.[^/.]+$/, ''));
+      formData.append('file', preparedFile);
+      const baseTitle = (preparedFile.name || file.name || 'image').replace(/\.[^/.]+$/, '');
+      formData.append('title', baseTitle);
+      formData.append('altText', baseTitle);
 
       const res = await uploadMediaApi(formData);
       if (res?.data?.url) {
@@ -44,15 +46,7 @@ export default function ImageDirectUploader({
       }
     } catch (err) {
       console.error('Direct upload error:', err);
-      // Fallback: Read as data URL if backend offline
-      const reader = new FileReader();
-      reader.onload = (e) => {
-        if (e.target?.result) {
-          onChange(e.target.result);
-        }
-      };
-      reader.readAsDataURL(file);
-      setUploadError('Note: Image saved locally for preview.');
+      setUploadError(err.message || 'Upload failed. Please try again with another image.');
     } finally {
       setUploading(false);
     }
@@ -111,6 +105,7 @@ export default function ImageDirectUploader({
             style={{ display: 'none' }}
             onChange={(e) => {
               const file = e.target.files?.[0];
+              e.target.value = '';
               if (file) handleFileSelect(file);
             }}
           />
@@ -119,10 +114,11 @@ export default function ImageDirectUploader({
             <div className="upload-preview-container" onClick={(e) => e.stopPropagation()}>
               <div className="preview-image-box">
                 <img
-                  src={value}
+                  src={resolveMediaUrl(value)}
                   alt="Selected Preview"
                   onError={(e) => {
-                    e.target.src = '/images/bokul_rope_works_hero.webp';
+                    e.currentTarget.onerror = null;
+                    e.currentTarget.src = '/images/bokul_rope_works_hero.webp';
                   }}
                 />
               </div>

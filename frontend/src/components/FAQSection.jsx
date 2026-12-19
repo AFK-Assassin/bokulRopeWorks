@@ -2,12 +2,24 @@ import { useState } from 'react';
 import { FAQS } from '../data/productsData';
 import { IconChevronDown } from './Icons';
 
-export default function FAQSection({ onOpenQuote }) {
+export default function FAQSection({ onOpenQuote, settings }) {
   const [openIndex, setOpenIndex] = useState(0);
 
   const toggleFAQ = (idx) => {
     setOpenIndex(openIndex === idx ? null : idx);
   };
+
+  const faqItems = FAQS.map((item) => {
+    if (!settings) return item;
+    let answer = item.a;
+    if (settings.email) {
+      answer = answer.replace('bokul.rope@gmail.com', settings.email);
+    }
+    if (settings.phone) {
+      answer = answer.replace('+91 7044620790', settings.phone);
+    }
+    return { ...item, a: answer };
+  });
 
   return (
     <section className="section faq-section">
@@ -21,7 +33,7 @@ export default function FAQSection({ onOpenQuote }) {
         </div>
 
         <div className="faq-list">
-          {FAQS.map((item, index) => {
+          {faqItems.map((item, index) => {
             const isOpen = openIndex === index;
             return (
               <div key={index} className={`faq-card ${isOpen ? 'active' : ''}`}>

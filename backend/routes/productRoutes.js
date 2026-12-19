@@ -6,12 +6,12 @@ import {
   updateProduct,
   deleteProduct,
 } from '../controllers/productController.js';
-import { protect } from '../middleware/authMiddleware.js';
+import { protect, optionalAuth } from '../middleware/authMiddleware.js';
 
 const router = express.Router();
 
-// Public routes for buyers
-router.get('/', getProducts);
+// Public routes for buyers (optionalAuth allows logged-in admins to also view drafts)
+router.get('/', optionalAuth, getProducts);
 router.get('/:id', getProductById);
 
 // Protected routes for Owner/Admin catalog management

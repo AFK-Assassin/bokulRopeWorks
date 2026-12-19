@@ -9,7 +9,7 @@ import {
   deleteAdminApi,
 } from '../../services/api';
 
-export default function ProfileManager({ onLogout }) {
+export default function ProfileManager({ onLogout, onProfileUpdated }) {
   const [currentAdmin, setCurrentAdmin] = useState(null);
   const [profile, setProfile] = useState({ name: '', email: '' });
   const [loading, setLoading] = useState(true);
@@ -76,7 +76,11 @@ export default function ProfileManager({ onLogout }) {
     setProfileSuccess('');
     setProfileError('');
     try {
-      await updateAdminProfile(profile);
+      const updatedUser = await updateAdminProfile(profile);
+      if (updatedUser) {
+        setCurrentAdmin(updatedUser);
+        if (onProfileUpdated) onProfileUpdated(updatedUser);
+      }
       setProfileSuccess('Profile details saved successfully.');
       await loadAdminsList();
     } catch (err) {

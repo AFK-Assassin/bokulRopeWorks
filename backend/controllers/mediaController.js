@@ -1,6 +1,7 @@
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
+import mongoose from 'mongoose';
 import multer from 'multer';
 import Media from '../models/Media.js';
 import ActivityLog from '../models/ActivityLog.js';
@@ -8,65 +9,89 @@ import ActivityLog from '../models/ActivityLog.js';
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
-// Ensure upload directories exist
+// Legacy disk upload directories (kept only for cleaning up old /uploads/ files)
 const backendUploadDir = path.join(__dirname, '..', 'uploads');
 const frontendUploadDir = path.join(__dirname, '..', '..', 'frontend', 'public', 'uploads');
 
-if (!fs.existsSync(backendUploadDir)) {
-  fs.mkdirSync(backendUploadDir, { recursive: true });
-}
-if (!fs.existsSync(frontendUploadDir)) {
-  try {
-    fs.mkdirSync(frontendUploadDir, { recursive: true });
-  } catch (e) {
-    console.warn('Frontend upload dir note:', e.message);
-  }
-}
+// Map safe extensions to canonical MIME types (handles mobile browsers sending empty or octet-stream MIME)
+const EXT_TO_MIME = {
+  '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg',
+  '.jfif': 'image/jpeg',
+  '.pjpeg': 'image/jpeg',
+  '.png': 'image/png',
+  '.webp': 'image/webp',
+  '.gif': 'image/gif',
+  '.bmp': 'image/bmp',
+  '.tif': 'image/tiff',
+  '.tiff': 'image/tiff',
+  '.avif': 'image/avif',
+  '.heic': 'image/heic',
+  '.heif': 'image/heif',
+  '.pdf': 'application/pdf',
+};
 
-// Allowed upload extensions and MIME types
-const ALLOWED_EXTENSIONS = new Set(['.jpg', '.jpeg', '.png', '.webp', '.pdf']);
 const ALLOWED_MIME_TYPES = new Set([
   'image/jpeg',
+  'image/jpg',
+  'image/pjpeg',
   'image/png',
   'image/webp',
+  'image/gif',
+  'image/bmp',
+  'image/x-ms-bmp',
+  'image/tiff',
+  'image/avif',
+  'image/heic',
+  'image/heif',
   'application/pdf',
 ]);
 
-// Multer Storage Configuration
-const storage = multer.diskStorage({
-  destination: (req, file, cb) => {
-    cb(null, backendUploadDir);
-  },
-  filename: (req, file, cb) => {
-    // Sanitize base name and prevent path traversal
-    const safeBase = path.basename(file.originalname).replace(/[^a-zA-Z0-9.-]/g, '_');
-    const ext = path.extname(safeBase).toLowerCase();
-    const nameWithoutExt = path.basename(safeBase, ext).slice(0, 50);
-    const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1e9);
-    const finalName = `${uniqueSuffix}-${nameWithoutExt}${ext}`;
-    cb(null, finalName);
-  },
-});
-
-const fileFilter = (req, file, cb) => {
+const resolveContentType = (file) => {
   const ext = path.extname(file.originalname || '').toLowerCase();
   const mime = (file.mimetype || '').toLowerCase();
 
-  const isAllowedExt = ALLOWED_EXTENSIONS.has(ext);
-  const isAllowedMime = ALLOWED_MIME_TYPES.has(mime);
+  if (mime === 'image/jpg' || mime === 'image/pjpeg') return 'image/jpeg';
+  if (mime === 'image/x-ms-bmp') return 'image/bmp';
+  if (ALLOWED_MIME_TYPES.has(mime)) return mime;
+  if (EXT_TO_MIME[ext]) return EXT_TO_MIME[ext];
+  return null;
+};
 
-  if (isAllowedExt && isAllowedMime) {
+// Store uploads in memory so they can be persisted directly in MongoDB (survives Render restarts & works with Vercel)
+const storage = multer.memoryStorage();
+
+const fileFilter = (req, file, cb) => {
+  const resolved = resolveContentType(file);
+  if (resolved) {
+    file.resolvedContentType = resolved;
     cb(null, true);
   } else {
-    cb(new Error('Invalid file type. Only JPG, JPEG, PNG, WEBP, and PDF documents are allowed.'), false);
+    const err = new Error(
+      'Invalid file type. Please upload an image (JPG, JPEG, PNG, WEBP, GIF, BMP, TIFF, AVIF, HEIC) or PDF.'
+    );
+    err.statusCode = 400;
+    cb(err, false);
   }
 };
 
 export const upload = multer({
   storage,
-  limits: { fileSize: 15 * 1024 * 1024 }, // 15MB limit
+  limits: { fileSize: 12 * 1024 * 1024 }, // 12MB limit (MongoDB document max is 16MB)
   fileFilter,
 });
+
+// Express wrapper so Multer errors return clear 400 JSON instead of generic 500
+export const handleSingleUpload = (req, res, next) => {
+  upload.single('file')(req, res, (err) => {
+    if (!err) return next();
+    const message =
+      err.code === 'LIMIT_FILE_SIZE'
+        ? 'File is too large. Please upload an image smaller than 12MB.'
+        : err.message || 'File upload failed.';
+    return res.status(400).json({ success: false, message });
+  });
+};
 
 export const getMedia = async (req, res, next) => {
   try {
@@ -143,34 +168,37 @@ export const createMedia = async (req, res, next) => {
 
 export const uploadMediaFile = async (req, res, next) => {
   try {
-    if (!req.file) {
+    if (!req.file || !req.file.buffer) {
       return res.status(400).json({ success: false, message: 'No file uploaded' });
     }
 
-    const filename = req.file.filename;
-    const title = req.body.title || req.file.originalname.replace(/\.[^/.]+$/, '');
-    const altText = req.body.altText || title;
-    const fileType = req.file.mimetype.startsWith('image/') ? 'image' : 'pdf';
-    const url = `/uploads/${filename}`;
-
-    // Also copy to frontend/public/uploads if it exists for seamless development Vite access
-    try {
-      if (fs.existsSync(path.dirname(frontendUploadDir))) {
-        fs.copyFileSync(
-          path.join(backendUploadDir, filename),
-          path.join(frontendUploadDir, filename)
-        );
-      }
-    } catch (copyErr) {
-      console.warn('File copy to frontend public warning:', copyErr.message);
+    const contentType = req.file.resolvedContentType || resolveContentType(req.file);
+    if (!contentType) {
+      return res.status(400).json({ success: false, message: 'Unsupported file format.' });
     }
 
+    const safeBase = path.basename(req.file.originalname || 'upload').replace(/[^a-zA-Z0-9.-]/g, '_');
+    const ext = path.extname(safeBase).toLowerCase() || (contentType === 'application/pdf' ? '.pdf' : '.jpg');
+    const nameWithoutExt = path.basename(safeBase, ext).slice(0, 50) || 'image';
+    const filename = `${Date.now()}-${Math.round(Math.random() * 1e9)}-${nameWithoutExt}${ext}`;
+
+    const title = req.body.title || req.file.originalname.replace(/\.[^/.]+$/, '');
+    const altText = req.body.altText || title;
+    const fileType = contentType.startsWith('image/') ? 'image' : 'pdf';
+
+    // Pre-generate ID so URL points directly to the persistent MongoDB-backed file endpoint
+    const mediaId = new mongoose.Types.ObjectId();
+    const url = `/api/media/file/${mediaId}`;
+
     const item = await Media.create({
+      _id: mediaId,
       title,
       filename,
       url,
       fileType,
       fileSize: req.file.size,
+      contentType,
+      data: req.file.buffer,
       altText,
     });
 
@@ -180,7 +208,47 @@ export const uploadMediaFile = async (req, res, next) => {
       adminEmail: req.user?.email || 'admin@bokulrope.com',
     });
 
-    res.status(201).json({ success: true, data: item });
+    // Return metadata without echoing the binary buffer
+    res.status(201).json({
+      success: true,
+      data: {
+        _id: item._id,
+        title: item.title,
+        filename: item.filename,
+        url: item.url,
+        fileType: item.fileType,
+        fileSize: item.fileSize,
+        contentType: item.contentType,
+        altText: item.altText,
+        createdAt: item.createdAt,
+        updatedAt: item.updatedAt,
+      },
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const getMediaFile = async (req, res, next) => {
+  try {
+    const { id } = req.params;
+    if (!mongoose.Types.ObjectId.isValid(id)) {
+      return res.status(404).json({ success: false, message: 'Media file not found' });
+    }
+
+    const item = await Media.findById(id).select('+data contentType filename fileType');
+    if (!item || !item.data || !item.data.length) {
+      return res.status(404).json({ success: false, message: 'Media file not found' });
+    }
+
+    const mime = item.contentType || (item.fileType === 'pdf' ? 'application/pdf' : 'image/jpeg');
+    res.set('Content-Type', mime);
+    res.set('Content-Length', String(item.data.length));
+    res.set('X-Content-Type-Options', 'nosniff');
+    res.set('Cross-Origin-Resource-Policy', 'cross-origin');
+    // Each upload gets a unique immutable ObjectId, so long caching is safe and never serves stale replacements
+    res.set('Cache-Control', 'public, max-age=31536000, immutable');
+    return res.status(200).send(item.data);
   } catch (error) {
     next(error);
   }

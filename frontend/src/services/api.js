@@ -11,6 +11,102 @@ const getApiBaseUrl = () => {
 };
 
 const API_BASE_URL = getApiBaseUrl();
+const BACKEND_ORIGIN = API_BASE_URL.replace(/\/api\/?$/, '');
+
+// Resolve uploaded media URLs against the live backend origin so images work on Vercel, custom domains & localhost
+export const resolveMediaUrl = (url, fallback = '/images/bokul_rope_works_hero.webp') => {
+  if (!url || typeof url !== 'string') return fallback;
+  const trimmed = url.trim();
+  if (!trimmed) return fallback;
+  if (
+    trimmed.startsWith('http://') ||
+    trimmed.startsWith('https://') ||
+    trimmed.startsWith('data:') ||
+    trimmed.startsWith('blob:')
+  ) {
+    return trimmed;
+  }
+  if (trimmed.startsWith('/api/media/file/') || trimmed.startsWith('/uploads/')) {
+    return `${BACKEND_ORIGIN}${trimmed}`;
+  }
+  return trimmed;
+};
+
+// Optimize/convert images selected from any device (PC, Android, iPhone) into compact WebP/JPEG before upload
+export const optimizeImageFile = async (file, { maxDimension = 1400, quality = 0.85 } = {}) => {
+  if (!file) return file;
+
+  const isGif = file.type === 'image/gif' || /\.gif$/i.test(file.name || '');
+  // Keep animated GIFs as-is so animation isn't lost
+  if (isGif && file.size <= 10 * 1024 * 1024) return file;
+
+  const isStandardSmallRaster =
+    (file.type === 'image/jpeg' || file.type === 'image/png' || file.type === 'image/webp') &&
+    file.size <= 450 * 1024;
+  if (isStandardSmallRaster) return file;
+
+  if (typeof document === 'undefined' || typeof Image === 'undefined') return file;
+
+  const objectUrl = URL.createObjectURL(file);
+  try {
+    const img = await new Promise((resolve, reject) => {
+      const image = new Image();
+      const timer = setTimeout(() => reject(new Error('Image decode timeout')), 8000);
+      image.onload = () => {
+        clearTimeout(timer);
+        resolve(image);
+      };
+      image.onerror = () => {
+        clearTimeout(timer);
+        reject(new Error('Browser cannot decode this image format'));
+      };
+      image.src = objectUrl;
+    });
+
+    const width = img.naturalWidth || img.width;
+    const height = img.naturalHeight || img.height;
+    if (!width || !height) return file;
+
+    const scale = Math.min(1, maxDimension / Math.max(width, height));
+    const targetW = Math.max(1, Math.round(width * scale));
+    const targetH = Math.max(1, Math.round(height * scale));
+
+    const canvas = document.createElement('canvas');
+    canvas.width = targetW;
+    canvas.height = targetH;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return file;
+    ctx.drawImage(img, 0, 0, targetW, targetH);
+
+    const toBlob = (type, q) =>
+      new Promise((resolve) => canvas.toBlob((b) => resolve(b), type, q));
+
+    let blob = await toBlob('image/webp', quality);
+    let outExt = '.webp';
+    let outType = 'image/webp';
+
+    // Some browsers fall back to image/png if WebP encoding isn't supported
+    if (!blob || blob.type !== 'image/webp') {
+      const keepPng = file.type === 'image/png' || /\.png$/i.test(file.name || '');
+      outType = keepPng ? 'image/png' : 'image/jpeg';
+      outExt = keepPng ? '.png' : '.jpg';
+      blob = await toBlob(outType, keepPng ? undefined : 0.86);
+    }
+
+    if (!blob) return file;
+
+    const baseName = (file.name || 'image').replace(/\.[^/.]+$/, '').trim() || 'image';
+    return new File([blob], `${baseName}${outExt}`, {
+      type: outType,
+      lastModified: Date.now(),
+    });
+  } catch {
+    // Fall back to original file if browser cannot decode (e.g. raw HEIC on non-Safari desktop)
+    return file;
+  } finally {
+    URL.revokeObjectURL(objectUrl);
+  }
+};
 
 // Helper to get auth header with JWT token
 const getAuthHeaders = () => {
@@ -200,7 +296,7 @@ export const fetchProducts = async (category) => {
       ? `${API_BASE_URL}/products?category=${encodeURIComponent(category)}`
       : `${API_BASE_URL}/products`;
       
-    const response = await fetch(url);
+    const response = await fetch(url, { cache: 'no-store' });
     if (!response.ok) throw new Error('Could not fetch products');
     const result = await response.json();
     return result.data;
@@ -213,6 +309,7 @@ export const fetchAdminProducts = async (params = {}) => {
   const query = new URLSearchParams(params).toString();
   const response = await fetch(`${API_BASE_URL}/products${query ? `?${query}` : ''}`, {
     headers: getAuthHeaders(),
+    cache: 'no-store',
   });
   if (!response.ok) {
     const err = await response.json();
@@ -262,10 +359,11 @@ export const deleteProductApi = async (id) => {
 
 // --- CATEGORIES API ---
 
-export const fetchCategories = async () => {
+export const fetchCategories = async ({ includeHidden = false } = {}) => {
   try {
     const response = await fetch(`${API_BASE_URL}/categories`, {
-      headers: getAuthHeaders(),
+      headers: includeHidden ? getAuthHeaders() : { 'Content-Type': 'application/json' },
+      cache: 'no-store',
     });
     if (!response.ok) throw new Error('Failed to fetch categories');
     const data = await response.json();
@@ -402,10 +500,11 @@ export const deleteMessageApi = async (id) => {
 
 // --- PROCESS STEPS API ---
 
-export const fetchProcessSteps = async () => {
+export const fetchProcessSteps = async ({ includeHidden = false } = {}) => {
   try {
     const response = await fetch(`${API_BASE_URL}/process`, {
-      headers: getAuthHeaders(),
+      headers: includeHidden ? getAuthHeaders() : { 'Content-Type': 'application/json' },
+      cache: 'no-store',
     });
     if (!response.ok) throw new Error('Failed to fetch process steps');
     const data = await response.json();
@@ -455,10 +554,11 @@ export const deleteProcessStepApi = async (id) => {
 
 // --- APPLICATIONS API ---
 
-export const fetchApplications = async () => {
+export const fetchApplications = async ({ includeHidden = false } = {}) => {
   try {
     const response = await fetch(`${API_BASE_URL}/applications`, {
-      headers: getAuthHeaders(),
+      headers: includeHidden ? getAuthHeaders() : { 'Content-Type': 'application/json' },
+      cache: 'no-store',
     });
     if (!response.ok) throw new Error('Failed to fetch applications');
     const data = await response.json();
@@ -508,10 +608,11 @@ export const deleteApplicationApi = async (id) => {
 
 // --- CERTIFICATIONS API ---
 
-export const fetchCertifications = async () => {
+export const fetchCertifications = async ({ includeHidden = false } = {}) => {
   try {
     const response = await fetch(`${API_BASE_URL}/certifications`, {
-      headers: getAuthHeaders(),
+      headers: includeHidden ? getAuthHeaders() : { 'Content-Type': 'application/json' },
+      cache: 'no-store',
     });
     if (!response.ok) throw new Error('Failed to fetch certifications');
     const data = await response.json();
@@ -563,7 +664,7 @@ export const deleteCertificationApi = async (id) => {
 
 export const fetchWebsiteSettings = async () => {
   try {
-    const response = await fetch(`${API_BASE_URL}/settings`);
+    const response = await fetch(`${API_BASE_URL}/settings`, { cache: 'no-store' });
     if (!response.ok) throw new Error('Failed to fetch settings');
     const data = await response.json();
     return data.data;

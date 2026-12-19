@@ -18,7 +18,7 @@ export default function CategoryManager() {
   const loadCategories = useCallback(async () => {
     setLoading(true);
     try {
-      const data = await fetchCategories();
+      const data = await fetchCategories({ includeHidden: true });
       setCategories(Array.isArray(data) ? data : []);
     } catch (err) {
       console.warn('Category load error:', err);

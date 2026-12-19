@@ -1,32 +1,33 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect } from 'react';
 import { MANUFACTURING_STEPS } from '../data/productsData';
 import { fetchProcessSteps } from '../services/api';
-import { IconShieldCheck, IconFactory } from './Icons';
+import { IconShieldCheck } from './Icons';
 
 export default function ManufacturingProcess({ onOpenQuote }) {
   const [liveSteps, setLiveSteps] = useState(null);
 
-  const loadSteps = useCallback(async () => {
-    try {
-      const data = await fetchProcessSteps();
-      if (data && data.length > 0) {
+  useEffect(() => {
+    let active = true;
+    fetchProcessSteps()
+      .then((data) => {
+        if (!active || !Array.isArray(data) || data.length === 0) return;
         setLiveSteps(
           data.map((st) => ({
             step: String(st.stepNumber || 1).padStart(2, '0'),
             icon: '⚙️',
             title: st.title,
             desc: st.description,
+            keyParameters: Array.isArray(st.keyParameters) ? st.keyParameters : [],
           }))
         );
-      }
-    } catch {
-      // Fallback to static rich data
-    }
+      })
+      .catch(() => {
+        // Fallback to static rich data
+      });
+    return () => {
+      active = false;
+    };
   }, []);
-
-  useEffect(() => {
-    loadSteps();
-  }, [loadSteps]);
 
   const steps = liveSteps || MANUFACTURING_STEPS;
 
@@ -50,6 +51,26 @@ export default function ManufacturingProcess({ onOpenQuote }) {
               </div>
               <h3 className="step-title">{step.title}</h3>
               <p className="step-desc">{step.desc}</p>
+              {Array.isArray(step.keyParameters) && step.keyParameters.length > 0 && (
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', marginTop: '12px' }}>
+                  {step.keyParameters.map((param, pIdx) => (
+                    <span
+                      key={pIdx}
+                      style={{
+                        fontSize: '0.72rem',
+                        fontWeight: 600,
+                        color: 'var(--primary)',
+                        background: 'var(--primary-light)',
+                        border: '1px solid var(--primary-border)',
+                        borderRadius: '999px',
+                        padding: '3px 9px',
+                      }}
+                    >
+                      {param}
+                    </span>
+                  ))}
+                </div>
+              )}
             </div>
           ))}
         </div>

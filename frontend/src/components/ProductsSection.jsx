@@ -1,26 +1,41 @@
-import { useState, useEffect, useMemo, useCallback } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { PRODUCTS, CATEGORIES } from '../data/productsData';
-import { fetchProducts } from '../services/api';
+import { fetchProducts, fetchCategories, resolveMediaUrl } from '../services/api';
 import { IconSearch, IconRope } from './Icons';
 
 export default function ProductsSection({ onSelectProduct, onOpenQuote }) {
   const [selectedCategory, setSelectedCategory] = useState('All');
   const [searchQuery, setSearchQuery] = useState('');
   const [liveProducts, setLiveProducts] = useState(null);
-
-  const loadProducts = useCallback(async () => {
-    const fetched = await fetchProducts(selectedCategory);
-    if (fetched && fetched.length > 0) {
-      setLiveProducts(fetched);
-    }
-  }, [selectedCategory]);
+  const [liveCategories, setLiveCategories] = useState([]);
 
   useEffect(() => {
-    loadProducts();
-  }, [loadProducts]);
+    let active = true;
+    fetchCategories().then((cats) => {
+      if (!active || !Array.isArray(cats) || cats.length === 0) return;
+      setLiveCategories(['All', ...cats.map((c) => c.name).filter(Boolean)]);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    fetchProducts(selectedCategory).then((fetched) => {
+      if (!active) return;
+      if (fetched && fetched.length > 0) {
+        setLiveProducts(fetched);
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, [selectedCategory]);
 
   const currentProducts = liveProducts || PRODUCTS;
+  const availableCategories = liveCategories.length > 0 ? liveCategories : CATEGORIES;
 
   const filteredProducts = useMemo(() => {
     return currentProducts.filter((p) => {
@@ -55,7 +70,7 @@ export default function ProductsSection({ onSelectProduct, onOpenQuote }) {
         {/* Filter & Search Bar */}
         <div className="catalog-toolbar">
           <div className="category-pills">
-            {CATEGORIES.map((cat) => (
+            {availableCategories.map((cat) => (
               <button
                 key={cat}
                 className={`category-pill ${selectedCategory === cat ? 'active' : ''}`}
@@ -111,12 +126,16 @@ export default function ProductsSection({ onSelectProduct, onOpenQuote }) {
                 >
                   <div className="product-card-image-wrap">
                     <img
-                      src={product.imageUrl || '/images/bokul_rope_works_hero.webp'}
+                      src={resolveMediaUrl(product.imageUrl)}
                       alt={product.name}
                       className="product-card-img"
                       loading="lazy"
                       width="400"
                       height="300"
+                      onError={(e) => {
+                        e.currentTarget.onerror = null;
+                        e.currentTarget.src = '/images/bokul_rope_works_hero.webp';
+                      }}
                     />
                     <span className="product-category-badge">{product.category}</span>
                     {product.badge && <span className="product-highlight-badge">{product.badge}</span>}

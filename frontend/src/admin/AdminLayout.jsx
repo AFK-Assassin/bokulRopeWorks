@@ -13,7 +13,7 @@ import SettingsManager from './pages/SettingsManager';
 import ProfileManager from './pages/ProfileManager';
 import ActivityLogManager from './pages/ActivityLogManager';
 
-export default function AdminLayout({ currentUser, onLogout, onExitAdmin }) {
+export default function AdminLayout({ currentUser, onLogout, onExitAdmin, onProfileUpdated }) {
   const [activeTab, setActiveTab] = useState('dashboard');
   const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
 
@@ -231,7 +231,7 @@ export default function AdminLayout({ currentUser, onLogout, onExitAdmin }) {
           {activeTab === 'homepage' && <HomepageManager />}
           {activeTab === 'settings' && <SettingsManager />}
           {activeTab === 'activity' && <ActivityLogManager />}
-          {activeTab === 'profile' && <ProfileManager onLogout={onLogout} />}
+          {activeTab === 'profile' && <ProfileManager onLogout={onLogout} onProfileUpdated={onProfileUpdated} />}
         </main>
       </div>
 

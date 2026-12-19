@@ -5,11 +5,11 @@ import {
   updateProcessStep,
   deleteProcessStep,
 } from '../controllers/processController.js';
-import { protect } from '../middleware/authMiddleware.js';
+import { protect, optionalAuth } from '../middleware/authMiddleware.js';
 
 const router = express.Router();
 
-router.get('/', getProcessSteps);
+router.get('/', optionalAuth, getProcessSteps);
 router.post('/', protect, createProcessStep);
 router.put('/:id', protect, updateProcessStep);
 router.delete('/:id', protect, deleteProcessStep);

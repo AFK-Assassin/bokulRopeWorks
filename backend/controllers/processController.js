@@ -6,6 +6,7 @@ export const getProcessSteps = async (req, res, next) => {
     const isPublic = !req.user;
     const filter = isPublic ? { isPublished: true } : {};
     const steps = await ProcessStep.find(filter).sort({ stepNumber: 1, order: 1 });
+    res.set('Cache-Control', 'no-store');
     res.status(200).json({ success: true, count: steps.length, data: steps });
   } catch (error) {
     next(error);
@@ -41,15 +42,17 @@ export const updateProcessStep = async (req, res, next) => {
   try {
     const { stepNumber, title, description, imageUrl, keyParameters, isPublished, order } = req.body;
     const updateData = {
-      ...(stepNumber !== undefined && { stepNumber: Number(stepNumber) }),
-      ...(title && { title }),
-      ...(description && { description }),
-      ...(imageUrl && { imageUrl }),
-      ...(keyParameters && {
-        keyParameters: Array.isArray(keyParameters) ? keyParameters : keyParameters.split(',').map(s => s.trim()),
+      ...(stepNumber !== undefined && stepNumber !== '' && !Number.isNaN(Number(stepNumber)) && { stepNumber: Number(stepNumber) }),
+      ...(title !== undefined && { title }),
+      ...(description !== undefined && { description }),
+      ...(imageUrl !== undefined && { imageUrl }),
+      ...(keyParameters !== undefined && {
+        keyParameters: Array.isArray(keyParameters)
+          ? keyParameters
+          : String(keyParameters).split(',').map((s) => s.trim()).filter(Boolean),
       }),
       ...(isPublished !== undefined && { isPublished }),
-      ...(order !== undefined && { order: Number(order) }),
+      ...(order !== undefined && order !== '' && !Number.isNaN(Number(order)) && { order: Number(order) }),
     };
 
     const step = await ProcessStep.findByIdAndUpdate(req.params.id, updateData, {

@@ -1,15 +1,18 @@
 import { IconFactory, IconShieldCheck, IconLeaf, IconTruck } from './Icons';
 
-export default function TrustMetrics() {
+export default function TrustMetrics({ settings }) {
+  const stats = settings?.stats;
   const pillars = [
     {
       icon: <IconFactory size={28} />,
-      title: 'Direct Manufacturer Pricing',
-      desc: 'No middleman commissions. Direct-from-factory commercial quotes for wholesale distributors and industrial buyers.'
+      title: stats?.annualCapacity || 'Direct Manufacturer Pricing',
+      desc: stats?.plantArea
+        ? `${stats.plantArea} facility. Direct-from-factory commercial quotes for wholesale distributors and industrial buyers.`
+        : 'No middleman commissions. Direct-from-factory commercial quotes for wholesale distributors and industrial buyers.'
     },
     {
       icon: <IconShieldCheck size={28} />,
-      title: 'Stringent Quality Control',
+      title: stats?.experienceYears || 'Stringent Quality Control',
       desc: 'Uniform gauge thickness, controlled twist pitch, and tensile batch validation to prevent slippage and load breakage.'
     },
     {
@@ -19,7 +22,7 @@ export default function TrustMetrics() {
     },
     {
       icon: <IconTruck size={28} />,
-      title: 'Howrah Logistics Hub',
+      title: stats?.exportCountries || 'Howrah Logistics Hub',
       desc: 'Strategically located near major transport corridors and Kolkata / Haldia ports for reliable pan-India and export dispatch.'
     }
   ];

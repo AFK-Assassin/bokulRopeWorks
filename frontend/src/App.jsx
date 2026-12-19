@@ -13,7 +13,7 @@ import ContactSection from './components/ContactSection';
 import Footer from './components/Footer';
 import QuoteModal from './components/QuoteModal';
 import FloatingCTA from './components/FloatingCTA';
-import { checkAuthStatus, logoutAdmin } from './services/api';
+import { checkAuthStatus, logoutAdmin, fetchWebsiteSettings } from './services/api';
 
 // Code Splitting: Lazy load non-homepage and administrative components
 const PrivacyPolicy = lazy(() => import('./components/PrivacyPolicy'));
@@ -41,6 +41,27 @@ function App() {
       return null;
     }
   });
+
+  // Live Website Settings (phone, email, WhatsApp, stats, SEO meta)
+  const [siteSettings, setSiteSettings] = useState(null);
+
+  useEffect(() => {
+    let active = true;
+    fetchWebsiteSettings().then((data) => {
+      if (!active || !data) return;
+      setSiteSettings(data);
+      if (data.metaTitle) {
+        document.title = data.metaTitle;
+      }
+      if (data.metaDescription) {
+        const metaDesc = document.querySelector('meta[name="description"]');
+        if (metaDesc) metaDesc.setAttribute('content', data.metaDescription);
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   // Modals state for public website
   const [quoteModalOpen, setQuoteModalOpen] = useState(false);
@@ -149,6 +170,7 @@ function App() {
             currentUser={currentUser}
             onLogout={handleLogout}
             onExitAdmin={() => navigateTo('/')}
+            onProfileUpdated={setCurrentUser}
           />
         </Suspense>
       );
@@ -181,6 +203,7 @@ function App() {
           currentUser={currentUser}
           onLogout={handleLogout}
           onExitAdmin={() => navigateTo('/')}
+          onProfileUpdated={setCurrentUser}
         />
       </Suspense>
     );
@@ -193,6 +216,7 @@ function App() {
         {/* Navigation - Clean Public Nav without Admin Button */}
         <Navbar
           onOpenQuote={handleOpenQuote}
+          settings={siteSettings}
         />
 
         <main>
@@ -200,7 +224,7 @@ function App() {
           <Hero onOpenQuote={handleOpenQuote} />
 
           {/* 4 Trust Pillars */}
-          <TrustMetrics />
+          <TrustMetrics settings={siteSettings} />
 
           {/* Product Catalog & Specifications */}
           <ProductsSection
@@ -221,10 +245,10 @@ function App() {
           <AboutSection onOpenQuote={handleOpenQuote} />
 
           {/* B2B FAQ Accordion */}
-          <FAQSection onOpenQuote={handleOpenQuote} />
+          <FAQSection onOpenQuote={handleOpenQuote} settings={siteSettings} />
 
           {/* Interactive Quote & Contact Form */}
-          <ContactSection />
+          <ContactSection settings={siteSettings} />
         </main>
 
         {/* Footer with subtle discreet owner link */}
@@ -232,6 +256,7 @@ function App() {
           onOpenQuote={handleOpenQuote}
           onOpenAdmin={() => navigateTo('/owner-login')}
           onNavigate={(path) => navigateTo(path)}
+          settings={siteSettings}
         />
 
         {/* Floating CTA Buttons */}

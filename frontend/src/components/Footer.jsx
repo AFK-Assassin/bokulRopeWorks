@@ -1,6 +1,12 @@
 import { IconMapPin, IconPhone, IconMail, IconShieldCheck } from './Icons';
 
-export default function Footer({ onOpenQuote, onOpenAdmin, onNavigate }) {
+export default function Footer({ onOpenQuote, onOpenAdmin, onNavigate, settings }) {
+  const companyName = settings?.companyName || 'Bokul Rope Works';
+  const tagline = settings?.tagline || '100% Natural Fibre Manufacturer';
+  const plantLocation = settings?.plantLocation || 'Howrah, West Bengal, India (PIN: 711114)';
+  const phone = settings?.phone || '+91 70446 20790';
+  const phoneHref = `tel:${phone.replace(/[^+\d]/g, '')}`;
+  const email = settings?.email || 'bokul.rope@gmail.com';
   return (
     <footer className="footer">
       <div className="container">
@@ -16,8 +22,8 @@ export default function Footer({ onOpenQuote, onOpenAdmin, onNavigate }) {
                 height="42"
               />
               <div className="brand-text">
-                Bokul Rope Works
-                <span>100% Natural Fibre Manufacturer</span>
+                {companyName}
+                <span>{tagline}</span>
               </div>
             </div>
             <p className="footer-brand-desc">
@@ -66,15 +72,15 @@ export default function Footer({ onOpenQuote, onOpenAdmin, onNavigate }) {
             <ul className="footer-contact-list">
               <li>
                 <IconMapPin size={16} />
-                <span>Howrah, West Bengal, India (PIN: 711114)</span>
+                <span>{plantLocation}</span>
               </li>
               <li>
                 <IconPhone size={16} />
-                <a href="tel:+917044620790">+91 70446 20790</a>
+                <a href={phoneHref}>{phone}</a>
               </li>
               <li>
                 <IconMail size={16} />
-                <a href="mailto:bokul.rope@gmail.com">bokul.rope@gmail.com</a>
+                <a href={`mailto:${email}`}>{email}</a>
               </li>
             </ul>
             <div style={{ marginTop: '16px' }}>

@@ -28,7 +28,7 @@ export default function CertificationManager() {
   const loadCerts = useCallback(async () => {
     setLoading(true);
     try {
-      const data = await fetchCertifications();
+      const data = await fetchCertifications({ includeHidden: true });
       setCerts(Array.isArray(data) ? data : []);
     } catch (err) {
       console.warn('Certifications load error:', err);

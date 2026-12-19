@@ -2,8 +2,15 @@ import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { IconPhone, IconMail } from './Icons';
 
-export default function Navbar({ onOpenQuote, onNavigateHome }) {
+export default function Navbar({ onOpenQuote, settings }) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const phone = settings?.phone || '+91 70446 20790';
+  const phoneHref = `tel:${phone.replace(/[^+\d]/g, '')}`;
+  const email = settings?.email || 'bokul.rope@gmail.com';
+  const companyName = settings?.companyName || 'Bokul Rope Works';
+  const locationText = settings?.plantLocation
+    ? settings.plantLocation.split('(')[0].trim().replace(/,\s*India$/i, '')
+    : 'Howrah, West Bengal';
 
   const scrollToSection = (targetHash) => {
     const elementId = (targetHash || '#home').replace('#', '');
@@ -44,15 +51,15 @@ export default function Navbar({ onOpenQuote, onNavigateHome }) {
           <div className="topbar-left">
             <span>🏭 Direct Jute Rope Mill</span>
             <span className="divider">•</span>
-            <span>Howrah, West Bengal</span>
+            <span>{locationText}</span>
           </div>
           <div className="topbar-right">
-            <a href="tel:+917044620790" className="topbar-link">
-              <IconPhone size={13} /> +91 70446 20790
+            <a href={phoneHref} className="topbar-link">
+              <IconPhone size={13} /> {phone}
             </a>
             <span className="divider">•</span>
-            <a href="mailto:bokul.rope@gmail.com" className="topbar-link">
-              <IconMail size={13} /> bokul.rope@gmail.com
+            <a href={`mailto:${email}`} className="topbar-link">
+              <IconMail size={13} /> {email}
             </a>
           </div>
         </div>
@@ -75,7 +82,7 @@ export default function Navbar({ onOpenQuote, onNavigateHome }) {
               height="42"
             />
             <div className="brand-text">
-              Bokul Rope Works
+              {companyName}
               <span>Natural Fibre Cordage</span>
             </div>
           </a>

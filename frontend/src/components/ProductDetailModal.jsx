@@ -31,7 +31,7 @@ export default function ProductDetailModal({ product, isOpen, onClose, onRequest
         <div className="detail-modal-header">
           <div className="modal-tag">{product.category}</div>
           <h2 id="pdm-title">{product.name}</h2>
-          <p className="detail-subtitle">{product.shortDesc}</p>
+          <p className="detail-subtitle">{product.shortDesc || product.shortDescription}</p>
         </div>
 
         <div className="detail-body-grid">
@@ -41,17 +41,19 @@ export default function ProductDetailModal({ product, isOpen, onClose, onRequest
               <p>{product.description}</p>
             </div>
 
-            <div className="detail-section">
-              <h4>Key Industrial Applications</h4>
-              <ul className="detail-app-list">
-                {product.applications.map((app, i) => (
-                  <li key={i}>
-                    <IconCheckCircle size={16} className="app-icon" />
-                    <span>{app}</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
+            {Array.isArray(product.applications) && product.applications.length > 0 && (
+              <div className="detail-section">
+                <h4>Key Industrial Applications</h4>
+                <ul className="detail-app-list">
+                  {product.applications.map((app, i) => (
+                    <li key={i}>
+                      <IconCheckCircle size={16} className="app-icon" />
+                      <span>{app}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
 
             <div className="detail-section">
               <h4>Packaging & Commercial Supply</h4>
@@ -71,12 +73,41 @@ export default function ProductDetailModal({ product, isOpen, onClose, onRequest
                 <span>Technical Specifications</span>
               </div>
               <div className="specs-table">
-                {product.specs && product.specs.map((s, idx) => (
-                  <div key={idx} className="spec-row">
-                    <span className="spec-key">{s.label}</span>
-                    <span className="spec-val">{s.value}</span>
-                  </div>
-                ))}
+                {Array.isArray(product.specs) && product.specs.length > 0 ? (
+                  product.specs.map((s, idx) => (
+                    <div key={idx} className="spec-row">
+                      <span className="spec-key">{s.label}</span>
+                      <span className="spec-val">{s.value}</span>
+                    </div>
+                  ))
+                ) : (
+                  <>
+                    {product.material && (
+                      <div className="spec-row">
+                        <span className="spec-key">Material</span>
+                        <span className="spec-val">{product.material}</span>
+                      </div>
+                    )}
+                    {(product.ply || product.plies) && (
+                      <div className="spec-row">
+                        <span className="spec-key">Construction / Plies</span>
+                        <span className="spec-val">{product.ply || product.plies}</span>
+                      </div>
+                    )}
+                    {product.length && (
+                      <div className="spec-row">
+                        <span className="spec-key">Coil Length</span>
+                        <span className="spec-val">{product.length}</span>
+                      </div>
+                    )}
+                    {product.color && (
+                      <div className="spec-row">
+                        <span className="spec-key">Color / Finish</span>
+                        <span className="spec-val">{product.color}</span>
+                      </div>
+                    )}
+                  </>
+                )}
                 <div className="spec-row">
                   <span className="spec-key">Breaking Load</span>
                   <span className="spec-val highlight-val">{product.breakingStrength}</span>

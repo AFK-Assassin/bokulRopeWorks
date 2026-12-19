@@ -6,6 +6,7 @@ export const getApplications = async (req, res, next) => {
     const isPublic = !req.user;
     const filter = isPublic ? { isPublished: true } : {};
     const applications = await Application.find(filter).sort({ order: 1, createdAt: 1 });
+    res.set('Cache-Control', 'no-store');
     res.status(200).json({ success: true, count: applications.length, data: applications });
   } catch (error) {
     next(error);
@@ -44,21 +45,25 @@ export const updateApplication = async (req, res, next) => {
   try {
     const { title, description, suitableProducts, benefits, imageUrl, order, isPublished } = req.body;
     let updateFields = {
-      ...(description && { description }),
-      ...(imageUrl && { imageUrl }),
-      ...(suitableProducts && {
-        suitableProducts: Array.isArray(suitableProducts) ? suitableProducts : suitableProducts.split(',').map(s => s.trim()),
+      ...(description !== undefined && { description }),
+      ...(imageUrl !== undefined && { imageUrl }),
+      ...(suitableProducts !== undefined && {
+        suitableProducts: Array.isArray(suitableProducts)
+          ? suitableProducts
+          : String(suitableProducts).split(',').map((s) => s.trim()).filter(Boolean),
       }),
-      ...(benefits && {
-        benefits: Array.isArray(benefits) ? benefits : benefits.split(',').map(s => s.trim()),
+      ...(benefits !== undefined && {
+        benefits: Array.isArray(benefits)
+          ? benefits
+          : String(benefits).split(',').map((s) => s.trim()).filter(Boolean),
       }),
-      ...(order !== undefined && { order: Number(order) }),
+      ...(order !== undefined && order !== '' && !Number.isNaN(Number(order)) && { order: Number(order) }),
       ...(isPublished !== undefined && { isPublished }),
     };
 
-    if (title) {
-      updateFields.title = title;
-      updateFields.slug = title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)+/g, '');
+    if (title !== undefined && title.trim()) {
+      updateFields.title = title.trim();
+      updateFields.slug = title.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)+/g, '');
     }
 
     const appItem = await Application.findByIdAndUpdate(req.params.id, updateFields, {

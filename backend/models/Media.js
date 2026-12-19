@@ -26,6 +26,14 @@ const mediaSchema = new mongoose.Schema(
       type: Number, // in bytes
       default: 0,
     },
+    contentType: {
+      type: String,
+      default: '',
+    },
+    data: {
+      type: Buffer,
+      select: false,
+    },
     altText: {
       type: String,
       default: '',

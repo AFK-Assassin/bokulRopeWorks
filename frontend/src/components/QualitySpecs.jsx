@@ -1,9 +1,10 @@
 import { useState, useEffect, useCallback } from 'react';
 import { IconShieldCheck, IconCheckCircle, IconLeaf } from './Icons';
-import { fetchTechnicalStandards } from '../services/api';
+import { fetchTechnicalStandards, fetchCertifications } from '../services/api';
 
 export default function QualitySpecs() {
   const [specsData, setSpecsData] = useState([]);
+  const [certsData, setCertsData] = useState([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(false);
 
@@ -44,6 +45,13 @@ export default function QualitySpecs() {
       .finally(() => {
         if (active) setLoading(false);
       });
+    fetchCertifications()
+      .then((data) => {
+        if (active && Array.isArray(data)) {
+          setCertsData(data);
+        }
+      })
+      .catch(() => {});
     return () => {
       active = false;
     };
@@ -119,6 +127,73 @@ export default function QualitySpecs() {
             </tbody>
           </table>
         </div>
+
+        {/* Live Standards & Certifications */}
+        {certsData.length > 0 && (
+          <div style={{ marginTop: '36px' }}>
+            <div style={{ textAlign: 'center', marginBottom: '20px' }}>
+              <div className="section-subtitle" style={{ marginBottom: '6px' }}>Verified Compliance</div>
+              <h3 style={{ fontSize: '1.35rem', color: 'var(--text-main)', margin: 0 }}>
+                Quality Standards &amp; Certifications
+              </h3>
+            </div>
+            <div
+              style={{
+                display: 'grid',
+                gridTemplateColumns: 'repeat(auto-fit, minmax(250px, 1fr))',
+                gap: '16px',
+              }}
+            >
+              {certsData.map((cert, idx) => (
+                <div
+                  key={cert._id || idx}
+                  style={{
+                    background: '#ffffff',
+                    border: '1px solid var(--border)',
+                    borderRadius: '14px',
+                    padding: '18px 20px',
+                    boxShadow: 'var(--shadow-sm)',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: '6px',
+                  }}
+                >
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--primary)' }}>
+                    <IconShieldCheck size={18} />
+                    <strong style={{ fontSize: '0.8rem', letterSpacing: '0.04em', textTransform: 'uppercase' }}>
+                      {cert.standardCode || 'Certified'}
+                    </strong>
+                  </div>
+                  <h4 style={{ fontSize: '1rem', color: 'var(--text-main)', margin: '2px 0 0' }}>
+                    {cert.title}
+                  </h4>
+                  <span style={{ fontSize: '0.82rem', color: 'var(--text-muted)', fontWeight: 500 }}>
+                    {cert.issuingAuthority}
+                  </span>
+                  {cert.description && (
+                    <p style={{ fontSize: '0.84rem', color: 'var(--text-light)', lineHeight: 1.55, margin: '4px 0 0' }}>
+                      {cert.description}
+                    </p>
+                  )}
+                  <div style={{ marginTop: 'auto', paddingTop: '8px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', fontSize: '0.78rem', color: 'var(--text-light)' }}>
+                    <span>{cert.certificateNumber ? `Ref: ${cert.certificateNumber}` : ''}</span>
+                    {cert.validUntil && <span>Valid: {cert.validUntil}</span>}
+                  </div>
+                  {cert.documentUrl && (
+                    <a
+                      href={cert.documentUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      style={{ fontSize: '0.82rem', color: 'var(--primary)', fontWeight: 600, marginTop: '4px' }}
+                    >
+                      View Certificate →
+                    </a>
+                  )}
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
       </div>
 
       {/* Mill photo background section with advantages grid on top */}

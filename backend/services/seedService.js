@@ -19,8 +19,10 @@ export const seedInitialData = async () => {
       { name: 'Jute Bags', slug: 'jute-bags', description: 'Heavy gunny sacks, B-Twill burlap bags, and grain sacks', icon: '📦', order: 7 },
       { name: 'Custom OEM', slug: 'custom-oem', description: 'Bespoke pitch, diameter, and tender specifications', icon: '⚙️', order: 8 },
     ];
-    for (const cat of defaultCategories) {
-      await Category.findOneAndUpdate({ slug: cat.slug }, { $set: cat }, { upsert: true, new: true });
+    // 1. Seed Categories (only when empty so owner edits & deletions persist)
+    if ((await Category.countDocuments()) === 0) {
+      await Category.insertMany(defaultCategories);
+      console.log(`[Seed] Inserted ${defaultCategories.length} default categories.`);
     }
 
     // 2. Seed Process Steps
@@ -98,8 +100,10 @@ export const seedInitialData = async () => {
         isPublished: true,
       },
     ];
-    for (const step of defaultProcessSteps) {
-      await ProcessStep.findOneAndUpdate({ stepNumber: step.stepNumber }, { $set: step }, { upsert: true, new: true });
+    // 2. Seed Process Steps (only when empty so owner edits & deletions persist)
+    if ((await ProcessStep.countDocuments()) === 0) {
+      await ProcessStep.insertMany(defaultProcessSteps);
+      console.log(`[Seed] Inserted ${defaultProcessSteps.length} default process steps.`);
     }
 
     // 3. Seed Products
@@ -345,8 +349,11 @@ export const seedInitialData = async () => {
         order: 12,
       },
     ];
-    for (const prod of defaultProducts) {
-      await Product.findOneAndUpdate({ slug: prod.slug }, { $set: prod }, { upsert: true, new: true });
+    // 3. Seed Products (only when collection is empty so owner edits & uploaded images persist)
+    const existingProductsCount = await Product.countDocuments();
+    if (existingProductsCount === 0) {
+      await Product.insertMany(defaultProducts);
+      console.log(`[Seed] Inserted ${defaultProducts.length} default products.`);
     }
 
     // 4. Seed Applications (with slug and suitableProducts)
@@ -412,8 +419,10 @@ export const seedInitialData = async () => {
         isPublished: true,
       },
     ];
-    for (const app of defaultApplications) {
-      await Application.findOneAndUpdate({ slug: app.slug }, { $set: app }, { upsert: true, new: true });
+    // 4. Seed Applications (only when empty so owner edits & deletions persist)
+    if ((await Application.countDocuments()) === 0) {
+      await Application.insertMany(defaultApplications);
+      console.log(`[Seed] Inserted ${defaultApplications.length} default applications.`);
     }
 
     // 5. Seed Certifications (with issuingAuthority and standardCode)
@@ -455,8 +464,10 @@ export const seedInitialData = async () => {
         order: 4,
       },
     ];
-    for (const cert of defaultCertifications) {
-      await Certification.findOneAndUpdate({ title: cert.title }, { $set: cert }, { upsert: true, new: true });
+    // 5. Seed Certifications (only when empty so owner edits & deletions persist)
+    if ((await Certification.countDocuments()) === 0) {
+      await Certification.insertMany(defaultCertifications);
+      console.log(`[Seed] Inserted ${defaultCertifications.length} default certifications.`);
     }
 
     // 6. Seed Media Assets
@@ -476,8 +487,10 @@ export const seedInitialData = async () => {
       { title: 'Bokul Factory Plant Overview', filename: 'Mill_2.webp', url: '/images/Mill_2.webp', fileType: 'image' },
       { title: 'Factory Front Banner Asset', filename: 'bokul_rope_works_hero.webp', url: '/images/bokul_rope_works_hero.webp', fileType: 'image' },
     ];
-    for (const media of defaultMedia) {
-      await Media.findOneAndUpdate({ filename: media.filename }, { $set: media }, { upsert: true, new: true });
+    // 6. Seed Media Assets (only when empty so owner deletions persist)
+    if ((await Media.countDocuments()) === 0) {
+      await Media.insertMany(defaultMedia);
+      console.log(`[Seed] Inserted ${defaultMedia.length} default media assets.`);
     }
 
     // 7. Seed Technical Standards Chart Data (only when collection is empty so owner edits persist)

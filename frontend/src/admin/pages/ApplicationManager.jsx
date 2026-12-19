@@ -26,7 +26,7 @@ export default function ApplicationManager() {
   const loadApps = useCallback(async () => {
     setLoading(true);
     try {
-      const data = await fetchApplications();
+      const data = await fetchApplications({ includeHidden: true });
       setApps(Array.isArray(data) ? data : []);
     } catch (err) {
       console.warn('Apps load error:', err);

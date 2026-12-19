@@ -7,6 +7,7 @@ export const getSettings = async (req, res, next) => {
     if (!settings) {
       settings = await WebsiteSettings.create({});
     }
+    res.set('Cache-Control', 'no-store');
     res.status(200).json({ success: true, data: settings });
   } catch (error) {
     next(error);

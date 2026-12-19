@@ -245,8 +245,20 @@ export const updateProfile = async (req, res, next) => {
       return res.status(404).json({ success: false, message: 'User not found' });
     }
 
-    if (name) user.name = name;
-    if (email) user.email = email.toLowerCase();
+    if (name) user.name = name.trim();
+    if (email) {
+      const normalizedEmail = email.trim().toLowerCase();
+      if (normalizedEmail !== user.email) {
+        const existing = await User.findOne({ email: normalizedEmail, _id: { $ne: user._id } });
+        if (existing) {
+          return res.status(400).json({
+            success: false,
+            message: 'Another administrator account already uses this email address',
+          });
+        }
+        user.email = normalizedEmail;
+      }
+    }
     await user.save();
 
     await ActivityLog.create({

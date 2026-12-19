@@ -11,6 +11,8 @@ import {
   updateProductApi,
   deleteProductApi,
   uploadMediaApi,
+  resolveMediaUrl,
+  optimizeImageFile,
 } from '../../services/api';
 
 export default function ProductManager() {
@@ -27,8 +29,10 @@ export default function ProductManager() {
   const [editingProduct, setEditingProduct] = useState(null);
   const [saving, setSaving] = useState(false);
 
-  // Direct PC Image Upload State
+  // Direct Device Image Upload State
   const [uploadingImage, setUploadingImage] = useState(false);
+  const [uploadError, setUploadError] = useState('');
+  const [uploadStatusText, setUploadStatusText] = useState('');
   const [dragOver, setDragOver] = useState(false);
   const [imagePreview, setImagePreview] = useState('');
   const fileInputRef = useRef(null);
@@ -59,7 +63,7 @@ export default function ProductManager() {
     try {
       const [prods, cats] = await Promise.all([
         fetchAdminProducts().catch(() => []),
-        fetchCategories().catch(() => []),
+        fetchCategories({ includeHidden: true }).catch(() => []),
       ]);
       setProducts(prods);
       setCategories(cats);
@@ -77,12 +81,15 @@ export default function ProductManager() {
   const handleOpenAdd = () => {
     setEditingProduct(null);
     setForm(initialForm);
-    setImagePreview('/images/bokul_rope_works_hero.webp');
+    setImagePreview(resolveMediaUrl('/images/bokul_rope_works_hero.webp'));
+    setUploadError('');
+    setUploadStatusText('');
     setModalOpen(true);
   };
 
   const handleOpenEdit = (prod) => {
     setEditingProduct(prod);
+    const currentImage = prod.imageUrl || '/images/bokul_rope_works_hero.webp';
     setForm({
       name: prod.name || '',
       category: prod.category || 'Jute Rope',
@@ -97,17 +104,21 @@ export default function ProductManager() {
       packaging: prod.packaging || 'Heavy-Duty Gunny Bundles',
       moq: prod.moq || '500 kg',
       applications: Array.isArray(prod.applications) ? prod.applications.join(', ') : (prod.applications || ''),
-      imageUrl: prod.imageUrl || '/images/bokul_rope_works_hero.webp',
+      imageUrl: currentImage,
       isFeatured: prod.isFeatured || false,
       isPublished: prod.isPublished !== undefined ? prod.isPublished : true,
     });
-    setImagePreview(prod.imageUrl || '/images/bokul_rope_works_hero.webp');
+    setImagePreview(resolveMediaUrl(currentImage));
+    setUploadError('');
+    setUploadStatusText('');
     setModalOpen(true);
   };
 
-  // Direct PC File Upload
+  // Direct Device File Upload (PC, Android, iPhone, Tablet)
   const handleFileSelect = (e) => {
     const file = e.target.files?.[0];
+    // Reset input value so re-selecting a file with the same name always triggers onChange
+    e.target.value = '';
     if (file) {
       processAndUploadFile(file);
     }
@@ -123,31 +134,54 @@ export default function ProductManager() {
   };
 
   const processAndUploadFile = async (file) => {
-    // Instant local preview
-    const reader = new FileReader();
-    reader.onload = (e) => {
-      setImagePreview(e.target?.result);
-    };
-    reader.readAsDataURL(file);
+    const isImage =
+      (file.type && file.type.startsWith('image/')) ||
+      /\.(jpg|jpeg|jfif|pjpeg|png|webp|gif|svg|bmp|tiff|tif|avif|heic|heif)$/i.test(file.name || '');
 
-    // Direct Upload to Backend
+    if (!isImage) {
+      setUploadError('Please select a valid image file (JPG, PNG, WEBP, GIF, BMP, TIFF, AVIF, or HEIC).');
+      return;
+    }
+
+    const previousUrl = form.imageUrl;
+    const previousPreview = resolveMediaUrl(previousUrl);
+
+    setUploadError('');
+    setUploadStatusText('');
     setUploadingImage(true);
+
+    // Show immediate local preview while uploading
+    const localPreviewUrl = URL.createObjectURL(file);
+    setImagePreview(localPreviewUrl);
+
     try {
+      // Compress/resize oversized photos from phones & PCs for fast, reliable upload
+      const preparedFile = await optimizeImageFile(file);
+
       const formData = new FormData();
-      formData.append('file', file);
-      const cleanTitle = file.name.replace(/\.[^/.]+$/, '').replace(/[-_]/g, ' ');
+      formData.append('file', preparedFile);
+      const cleanTitle = (preparedFile.name || file.name || 'product-image')
+        .replace(/\.[^/.]+$/, '')
+        .replace(/[-_]/g, ' ');
       formData.append('title', form.name || cleanTitle);
       formData.append('altText', form.name || cleanTitle);
 
       const res = await uploadMediaApi(formData);
-      if (res && res.data && res.data.url) {
-        setForm((prev) => ({ ...prev, imageUrl: res.data.url }));
-        setImagePreview(res.data.url);
+      if (!res?.data?.url) {
+        throw new Error('Server did not return an uploaded image URL.');
       }
+
+      const uploadedUrl = res.data.url;
+      setForm((prev) => ({ ...prev, imageUrl: uploadedUrl }));
+      setImagePreview(resolveMediaUrl(uploadedUrl));
+      setUploadStatusText(`New image uploaded (${file.name}). Click "${editingProduct ? 'Update Product' : 'Save Product'}" to apply.`);
     } catch (err) {
       console.error('Upload failed:', err);
-      alert('Failed to upload image from PC: ' + (err.message || 'Server error'));
+      // Revert preview back to the currently saved image so user never thinks a failed upload succeeded
+      setImagePreview(previousPreview);
+      setUploadError(err.message || 'Failed to upload image. Please try a different image file.');
     } finally {
+      URL.revokeObjectURL(localPreviewUrl);
       setUploadingImage(false);
     }
   };
@@ -324,10 +358,11 @@ export default function ProductManager() {
               <div key={prod._id} className="product-catalog-card">
                 <div className="product-card-thumb-wrap" onClick={() => handleOpenEdit(prod)}>
                   <img
-                    src={prod.imageUrl || '/images/bokul_rope_works_hero.webp'}
+                    src={resolveMediaUrl(prod.imageUrl)}
                     alt={prod.name}
                     onError={(e) => {
-                      e.target.src = '/images/bokul_rope_works_hero.webp';
+                      e.currentTarget.onerror = null;
+                      e.currentTarget.src = '/images/bokul_rope_works_hero.webp';
                     }}
                   />
                   <div className="product-card-badges">
@@ -418,11 +453,12 @@ export default function ProductManager() {
                     <td>
                       <div className="product-table-cell">
                         <img
-                          src={prod.imageUrl || '/images/bokul_rope_works_hero.webp'}
+                          src={resolveMediaUrl(prod.imageUrl)}
                           alt={prod.name}
                           className="prod-thumb"
                           onError={(e) => {
-                            e.target.src = '/images/bokul_rope_works_hero.webp';
+                            e.currentTarget.onerror = null;
+                            e.currentTarget.src = '/images/bokul_rope_works_hero.webp';
                           }}
                         />
                         <div>
@@ -511,13 +547,26 @@ export default function ProductManager() {
                     value={form.category}
                     onChange={(e) => setForm({ ...form, category: e.target.value })}
                   >
-                    <option value="Jute Rope">Jute Rope</option>
-                    <option value="Manila Rope">Manila Rope</option>
-                    <option value="Sisal Rope">Sisal Rope</option>
-                    <option value="Jute Twine">Jute Twine</option>
-                    <option value="Industrial Cordage">Industrial Cordage</option>
-                    <option value="Traditional Baan">Traditional Baan</option>
-                    <option value="Other Products">Other Products</option>
+                    {categories.length > 0 ? (
+                      <>
+                        {categories.map((c) => (
+                          <option key={c._id} value={c.name}>{c.name}</option>
+                        ))}
+                        {form.category && !categories.some((c) => c.name === form.category) && (
+                          <option value={form.category}>{form.category}</option>
+                        )}
+                      </>
+                    ) : (
+                      <>
+                        <option value="Jute Rope">Jute Rope</option>
+                        <option value="Manila Rope">Manila Rope</option>
+                        <option value="Sisal Rope">Sisal Rope</option>
+                        <option value="Jute Twine">Jute Twine</option>
+                        <option value="Industrial Cordage">Industrial Cordage</option>
+                        <option value="Traditional Baan">Traditional Baan</option>
+                        <option value="Other Products">Other Products</option>
+                      </>
+                    )}
                   </select>
                 </div>
               </div>
@@ -617,13 +666,14 @@ export default function ProductManager() {
                           src={imagePreview}
                           alt="Product Preview"
                           onError={(e) => {
-                            e.target.src = '/images/bokul_rope_works_hero.webp';
+                            e.currentTarget.onerror = null;
+                            e.currentTarget.src = '/images/bokul_rope_works_hero.webp';
                           }}
                         />
                       </div>
                       <div className="preview-info-box">
                         <div className="preview-status-pill">
-                          {uploadingImage ? '⏳ Uploading from PC...' : '✓ Image Linked from PC'}
+                          {uploadingImage ? '⏳ Uploading image...' : (uploadError ? '⚠️ Upload failed' : '✓ Image Ready')}
                         </div>
                         <span className="preview-path-text">
                           Path: <code>{form.imageUrl}</code>
@@ -632,12 +682,13 @@ export default function ProductManager() {
                           <button
                             type="button"
                             className="btn-outline btn-xs"
+                            disabled={uploadingImage}
                             onClick={(e) => {
                               e.stopPropagation();
                               fileInputRef.current?.click();
                             }}
                           >
-                            📁 Change Image (Upload New from PC)
+                            📁 Change Image (Upload New from Device)
                           </button>
                         </div>
                       </div>
@@ -646,23 +697,38 @@ export default function ProductManager() {
                     <div className="upload-prompt-box">
                       <div className="upload-icon-circle">📷</div>
                       <div className="upload-prompt-text">
-                        <strong>Click to Browse Image from PC or Drag & Drop Here</strong>
-                        <span>Accepts JPG, JPEG, PNG, WEBP, GIF, SVG, BMP & all photo formats</span>
+                        <strong>Click to Browse Image from Device or Drag & Drop Here</strong>
+                        <span>Accepts JPG, JPEG, PNG, WEBP, GIF, BMP, TIFF, AVIF, HEIC</span>
                       </div>
-                      <span className="upload-helper-badge">Direct PC Upload</span>
+                      <span className="upload-helper-badge">Direct Upload</span>
                     </div>
                   )}
                 </div>
+
+                {uploadStatusText && !uploadError && (
+                  <div style={{ fontSize: '0.78rem', color: '#86efac', marginTop: '6px' }}>
+                    ✓ {uploadStatusText}
+                  </div>
+                )}
+
+                {uploadError && (
+                  <div style={{ fontSize: '0.78rem', color: '#fca5a5', marginTop: '6px' }}>
+                    ⚠️ {uploadError}
+                  </div>
+                )}
 
                 {/* Optional direct URL edit field */}
                 <div style={{ marginTop: '8px' }}>
                   <input
                     type="text"
-                    placeholder="Or specify image URL / path (e.g. /images/...)"
+                    placeholder="Or specify image URL / path (e.g. /images/... or https://...)"
                     value={form.imageUrl}
                     onChange={(e) => {
-                      setForm({ ...form, imageUrl: e.target.value });
-                      setImagePreview(e.target.value);
+                      const val = e.target.value;
+                      setForm({ ...form, imageUrl: val });
+                      setImagePreview(resolveMediaUrl(val));
+                      setUploadError('');
+                      setUploadStatusText('');
                     }}
                     style={{ fontSize: '0.82rem', padding: '8px 12px' }}
                   />
